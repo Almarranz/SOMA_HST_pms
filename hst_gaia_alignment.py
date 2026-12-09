@@ -85,6 +85,8 @@ max_sep = 50*u.mas
 mag_gaia = [10,20]
 e_pm_gaia = 0.3
 e_pos_gaia = 1
+# dataR = 3
+dataR = 4
 # =============================================================================
 # HST observation
 # =============================================================================
@@ -124,8 +126,8 @@ e_pm_cat = 20# im mas/yr
 # =============================================================================
 # CLUSTERS
 # =============================================================================
-# look_for_cluster = 'no'
-look_for_cluster = 'yes'
+look_for_cluster = 'no'
+# look_for_cluster = 'yes'
 
 # =============================================================================
 # Dictionaries
@@ -279,7 +281,7 @@ while lopping > 0:
     
     try:
         
-        gaia = Table.read(pruebas  +f'gaia_{zone}_{radius.value: .0f}.ecsv', format = 'ascii.ecsv')
+        gaia = Table.read(pruebas  +f'gaiaDR{dataR}_{zone}_{radius.value:.0f}.ecsv', format = 'ascii.ecsv')
         # gaia = Table.read(pruebas1  + 'gaia_f1%s_f2%s_r400.ecsv'%(field_one,field_two))
         
         # gaia = Table.read('/Users/amartinez/Desktop/PhD/HAWK/GNS_1relative_SUPER/pruebas/gaia_f1D19_f216_r269.ecsv')
@@ -288,16 +290,20 @@ while lopping > 0:
         print('Gaia from web')
         # center = SkyCoord(l = np.mean(gns1['l']), b = np.mean(gns1['b']), unit = 'degree', frame = 'galactic').icrs
     
-        Gaia.MAIN_GAIA_TABLE = "gaiadr3.gaia_source" # Select early Data Release 3
+        Gaia.MAIN_GAIA_TABLE = f"gaiadr{dataR}.gaia_source" # Select Data Release (3 or 4)
+        # Gaia.MAIN_GAIA_TABLE = "gaiadr4.gaia_source" # Select Data Release 4
         Gaia.ROW_LIMIT = -1  # it not especifty, Default rows are limited to 50. 
         # j = Gaia.cone_search_async(center, radius = abs(radius))
         j = Gaia.cone_search_async(center, radius = radius)
         gaia = j.get_results()
         os.makedirs(pruebas, exist_ok=True)
-        gaia.write(pruebas  + f'gaia_{zone}_{radius.value: .0f}.ecsv', format = 'ascii.ecsv', overwrite = True)
-        gaia = Table.read(pruebas  +f'gaia_{zone}_{radius.value: .0f}.ecsv', format = 'ascii.ecsv')
+        gaia.write(pruebas  + f'gaiaDR{dataR}_{zone}_{radius.value:.0f}.ecsv', format = 'ascii.ecsv', overwrite = True)
+        gaia = Table.read(pruebas  +f'gaiaDR{dataR}_{zone}_{radius.value:.0f}.ecsv', format = 'ascii.ecsv')
         
     gaia['id'] = np.arange(len(gaia))
+    # Reference epoch of the Gaia astrometry: J2016.0 for DR3, J2017.5 for DR4
+    gaia_epoch = Time(float(np.unique(gaia['ref_epoch'])[0]), format = 'jyear')
+    print('Gaia reference epoch:', gaia_epoch.jyear)
        
 
    
@@ -340,7 +346,10 @@ while lopping > 0:
         pmdec_error_max= e_pm_gaia,
         ra_error_max= e_pos_gaia,
         dec_error_max= e_pos_gaia,
-        ruwe = 1.4
+        ruwe = 1.4,
+        # Gaia DR4 only (ignored for DR3):
+        unreliable_astrometry = False,
+        blended_max = 0,
         )
 
     
@@ -349,10 +358,10 @@ while lopping > 0:
     gaia_rd = SkyCoord(ra = gaia['ra'], dec = gaia['dec'],
                        pm_ra_cosdec = gaia['pmra'],
                        pm_dec = gaia['pmdec'], 
-                       frame = 'icrs', obstime = 'J2016')
+                       frame = 'icrs', obstime = gaia_epoch)
     
    
-    tg = Time(['2016-01-01T00:00:00'],scale='utc')
+    tg = gaia_epoch
     
     
     
@@ -400,7 +409,7 @@ while lopping > 0:
         gaia_rd = SkyCoord(
             ra=gaia['ra'], dec=gaia['dec'],
             pm_ra_cosdec=gaia['pmra'], pm_dec=gaia['pmdec'],
-            frame='icrs', obstime='J2016'
+            frame='icrs', obstime=gaia_epoch
         )
         
         gaia_rdt = gaia_rd.apply_space_motion(new_obstime = cats['time'])
@@ -1047,35 +1056,37 @@ while lopping > 0:
     "axes.labelsize": 18,
     "xtick.labelsize": 16,
     "ytick.labelsize": 16,
-    "legend.fontsize": 16
+    "legend.fontsize": 14
 })
-    fig, (ax, ax2) = plt.subplots(1, 2, figsize=(10, 5))
+    fig, (ax, ax2) = plt.subplots(1, 2)
     
-    ax2.set_title(f'Red. Tec: {red_techn}# Gaia = {len(dpm_x)} ')
-    ax.set_title(f'{zone}, f{band}')
-    ax.hist(dpm_x, histtype='step', bins='auto', lw=2,
-            label='$\overline{\Delta \mu_{RA}}$ = %.2f'
+    # ax2.set_title(f'Red. Tec: {red_techn}# GaiaDR{dataR} = {len(dpm_x)} ')
+    # ax.set_title(f'{zone}, f{band}')
+    ax.hist(dpm_x, histtype='step', bins='auto', lw=2,color = 'tab:orange',
+            label='$\Delta \overline{\mu}_{RA}$ = %.2f'
                   '\n$\sigma_{\mu Ra}$ = %.2f' % 
                   (np.mean(dpm_x), np.std(dpm_x)))
     
-    ax2.hist(dpm_y, histtype='step', bins='auto', lw=2,
-             label='$\overline{\Delta \mu_{Dec}}$ = %.2f'
+    ax2.hist(dpm_y, histtype='step', bins='auto', lw=2, color = 'tab:orange',
+             label='$\Delta \overline{\mu}_{Dec}$ = %.2f'
                    '\n$\sigma_{\mu Dec}$ = %.2f' % 
                    (np.mean(dpm_y), np.std(dpm_y)))
     
     ax.set_xlabel(r'$\Delta \mu_{RA}$ [mas/yr]')
     ax2.set_xlabel(r'$\Delta \mu_{Dec}$ [mas/yr]')
     ax.set_ylabel('# stars')
-    ax.set_xlim(-3,3)
-    ax2.set_xlim(-3,3)
+    limx = ax.get_xlim()
+    limx2 = ax2.get_xlim()
+    ax.set_xlim(limx[0]-2, limx[1]+2)
+    ax2.set_xlim(limx2[0]-2, limx2[1]+2)
     ax.legend(loc=1)
     ax2.legend(loc=1)
     
     fig.tight_layout()
 
-    meta = {'Script': '/Users/amartinez/Desktop/PhD/HAWK/GNS_pm_scripts/GNS_pm_absolute_SUPER/gns_gaia_alignment.py'}
-    # plt.savefig(f'/Users/amartinez/Desktop/PhD/My_papers/GNS_pm_catalog/images/ABS_F1_{field_one}_gaia_resi_pm.png', dpi = 150, transparent = True, metadata = meta)
-    
+    meta = {'Script':'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/scripts/hst_gaia_alignment.py'}
+    plt.savefig(f'/Users/amartinez/Desktop/PhD/My_papers/SOMA/images/ABS_GaiaDR{dataR}_resi_{zone}_{red_techn}.png',bbox_inches = 'tight', dpi = 300, transparent = True, metadata = meta)
+
 
         
     # %%

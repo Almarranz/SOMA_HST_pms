@@ -17,11 +17,15 @@ PRO ASTROPHOT_orig
 ; (not with a Gaussian model), and no FITS file is compressed.
 ; ============================================================
 
-zone = 'G028.20-00.05'
+; zone = 'G028.20-00.05'
+; epochs = ['1', '2']
+; ; epochs = ['1']
+; filters = ['160w', '110w']
+; ; filters = ['160w']
+
+zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+filters = ['160w', '110w128n', '164n']
 epochs = ['1', '2']
-; epochs = ['1']
-filters = ['160w', '110w']
-; filters = ['160w']
 
 ; Settings for StarFinder you are most likely to 
 ; want to play with
@@ -54,6 +58,10 @@ rel_thresh = 1
 guide_x = ""
 guide_y = ""
 
+FOR zne = 0, N_ELEMENTS(zones)-1 DO BEGIN
+
+    zone = zones[zne]
+
 FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
 
     filter = filters[flt]
@@ -64,7 +72,7 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ; --- Resolve the visit directory, the image, and the PSF ---
        base = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability/' + zone + '/epoch' + epoch + '/'
        dirs = FILE_SEARCH(base + 'hst_*f' + filter + '*', /TEST_DIRECTORY, COUNT = ndir)
-
+       results = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/' + zone + '/F' + filter + '/epoch' + epoch + '/'
        IF ndir EQ 0 THEN BEGIN
            PRINT, 'ASTROPHOT_orig: no directory found for filter f' + filter + ' epoch ' + epoch
            PRINT, 'ASTROPHOT_orig: pattern was ' + base + 'hst_*f' + filter + '*'
@@ -162,14 +170,14 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ; --- Output base name for this epoch and filter ---
        basenam = 'hst_' + zone + '_epoch' + epoch
 
-       writefits, path + basenam + '_stars_f'+filter+'.fits', stars, header
-       writefits, path + basenam + '_bg_f'+filter+'.fits', background, header
-       writefits, path + basenam + '_resid_f'+filter+'.fits', im-stars-background, header
+       writefits, results + basenam + '_stars_f'+filter+'_ori.fits', stars, header
+       writefits, results + basenam + '_bg_f'+filter+'._ori.fits', background, header
+       writefits, results + basenam + '_resid_f'+filter+'_ori.fits', im-stars-background, header
        subtracted = im-stars
-       writefits, path + basenam + '_subtracted_f'+filter+'.fits', subtracted, header
+       writefits, results + basenam + '_subtracted_f'+filter+'_ori.fits', subtracted, header
 
        ; save list
-       listfile = path + basenam + '_stars_f'+filter+'.txt'
+       listfile = results + basenam + '_stars_f'+filter+'_ori.txt'
        nstars = n_elements(f)
        openw, outp, listfile, /get_lun
        printf, outp, 'x y f sx sy sf'
@@ -183,12 +191,13 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
 ; (previously a Gaussian model was used; the map is now
 ; consistent with the PSF used in the StarFinder fit)
 ; -------------------------------------------------------------
-       readcol, listfile, x, y, f
+;        readcol, listfile, x, y, f
        im = image_model(x, y, f, n1, n2, psf)
-       writefits, tmpdir + basenam + '_map'+filter+'.fits', im
+       writefits, tmpdir + basenam + '_map'+filter+'_ori.fits', im
 
        print, 'Finished ' + basenam + ' filter f' + filter + '.'
 
     endfor ; this is for the epochs
-endfor ; this is for the filters
+  endfor ; this is for the filters
+endfor ; this is for the zones
 END

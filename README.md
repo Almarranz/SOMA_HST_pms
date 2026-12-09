@@ -23,6 +23,7 @@ First, we run *Starfinder* over the "drizzeled" images. (Drizzeled images have b
          idl -e "astrophot_noAlig, '<zone>', '<band>', '<epoch>'"
 
 
+
 ## Astrometry
 
 We align the stars list witn the *Gaia* stars. By default we a use a degree 2 polynomial.
@@ -37,3 +38,14 @@ It store a table with both magnuted calibrated, and xp and yp coordiates proyect
 
 5. `hst_relative_alignment.py`. This calculate the relative proper motions (using one of the epochs as reference frame). Also calculates the ZP with ``from hst_irZP import get_vegazp``
    
+
+## Completenss
+
+We run completeness test bases on Lucia´s scripts for JWST
+
+1. `completeness_hst.pro`
+Inyect and restore simulated stars of differente maginitude. 
+>There is a loop inside to run al the maginitude in a row, i thimk? or maybe I run it in parlle with `j-parallel` procedure? I can not remember now. HOWEVER, If I did not, it is easyllt parellizable
+ 
+2. `completenss_map.pro`
+Generates the plots based on the detected stars from previous scripts.

@@ -13,9 +13,13 @@ PRO EXTRACTPSF_orig
 ;   <visit_directory>/<visit_directory_name>_drz.fits
 ; ============================================================
 
-zone = 'G028.20-00.05'
+; zone = 'G028.20-00.05'
+
+; filters = ['110w', '160w']
+
+zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+filters = ['160w', '110w128n', '164n']
 epochs = ['1', '2']
-filters = ['110w', '160w']
 
 ; --- Fixed parameters (unchanged from the working version) ---
 
@@ -46,6 +50,10 @@ guide_x = ""     ; completely irrelevant, but necessary for our StarFinder versi
 guide_y = ""     ; completely irrelevant, but necessary for our StarFinder version
 back_box = maskrad           ; radius for estimation of background 
 psf_size = 2*maskrad+1
+
+FOR zne = 0, N_ELEMENTS(zones)-1 DO BEGIN
+
+    zone = zones[zne]
 
 FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
 
@@ -254,5 +262,7 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        print, 'FINITO epoch: ', epoch, ' filter: ', filter
 
     endfor ; this is for the epochs
-endfor ; this is for the filters
+  endfor ; this is for the filters
+endfor ; this is for the zones
+
 END

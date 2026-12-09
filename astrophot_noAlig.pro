@@ -27,7 +27,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
         
         FOR i = 0, N_ELEMENTS(epochs)-1 DO BEGIN
             epoch = epochs[i]
-            background = !NULL
+                 = !NULL
                epoch = epochs[i]
             base = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability/'+ zone +'/epoch'+ epoch +'/'
             
@@ -80,7 +80,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; ------------------------------------------------
             
               sf_thresh = [.5,.5]
-            ;   sf_thresh = [1.,1.]
+;               sf_thresh = [1.,1.]
               back_box = 20
               deblend = 0
               deblost = 0

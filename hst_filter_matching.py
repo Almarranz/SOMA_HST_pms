@@ -63,9 +63,10 @@ zone = 'G032.03+00.05'
 # zones = [ 'IRAS16562-3959']
 zones = ['G028.20-00.05']
 
+red_ori = 1# Original scripts from Raines, with the low SNR psf
+# red_ori = 0
 
-
-for data_set in range(1,4): 
+for data_set in range(1,2): 
     
     if data_set == 1:
         band_ls = ['160w', '110w']
@@ -184,7 +185,11 @@ for data_set in range(1,4):
                     
                 
                 results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'
-                cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
+                            
+                if red_ori:
+                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}_ori.txt', format = 'ascii')
+                else: 
+                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
                 cat['id'] = np.arange(1,len(cat)+1)
             
                 pattern = folder + f"{zone}/epoch{epoch}/hst_*f{band}*"
@@ -229,7 +234,11 @@ for data_set in range(1,4):
                 # cat = cat[cat['sxy'] > 0]
                 # cat = cat[(cat['sxy'] > 0)&(cat['sxy'] < 20)]
                 
-                cat.write(results + f'calib_{zone}_EP{epoch}_f{band}.txt', format = 'ascii', overwrite = True )
+                if red_ori:
+                    cat.write(results + f'calib_{zone}_EP{epoch}_f{band}_ori.txt', format = 'ascii', overwrite = True )
+
+                else:
+                    cat.write(results + f'calib_{zone}_EP{epoch}_f{band}.txt', format = 'ascii', overwrite = True )
     
                 
                 
@@ -253,7 +262,7 @@ for data_set in range(1,4):
                 obst_dic[f'tyr{epoch}'] = obst.decimalyear
                 
                 
-                stop(255)
+                # stop(255)
                 # cat = filter_hst_data(cat, max_e_pos = e_pos_cat)
                
                 # obst_dic[f't{epoch}'] = obst
@@ -332,21 +341,13 @@ for data_set in range(1,4):
             print("Rotation: %.3f arcsec"%(p.rotation * 180.0/np.pi*3600)) 
             
             comb_f = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band_ls[0]}/epoch{epoch}/'
-            cat1.write(comb_f + f'hst_{zone}_epoch{epoch}_{names_ls[0]}{names_ls[1]}.txt', format = 'ascii', overwrite = True)
+            if red_ori:
+                cat1.write(comb_f + f'hst_{zone}_epoch{epoch}_{names_ls[0]}{names_ls[1]}_ori.txt', format = 'ascii', overwrite = True)
+            else:
+                cat1.write(comb_f + f'hst_{zone}_epoch{epoch}_{names_ls[0]}{names_ls[1]}.txt', format = 'ascii', overwrite = True)
     # %%
     
-    ep1_f = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band_ls[0]}/epoch1/'
-    ep1 = Table.read(ep1_f + f'hst_{zone}_epoch1_{names_ls[0]}{names_ls[1]}.txt', format = 'ascii')
-    ep2_f = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band_ls[0]}/epoch2/'
-    ep2 = Table.read(ep2_f + f'hst_{zone}_epoch2_{names_ls[0]}{names_ls[1]}.txt', format = 'ascii')
-    
-    
-    fig, ax = plt.subplots(1,1)
-    ax.scatter(ep1['xp'], ep1['yp'],)
-    ax.scatter(ep2['xp'], ep2['yp'],s=0.2)
-    # ax.scatter(ep1['ra'], ep1['dec'],)
-    # ax.scatter(ep2['ra'], ep2['dec'],s=0.2)
-
+   
 
 
 

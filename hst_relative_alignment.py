@@ -43,7 +43,7 @@ from pyplots import sig_cl
 from glob import glob
 from astropy.visualization import ImageNormalize, PercentileInterval, AsinhStretch,LogStretch
 import astropy.coordinates as ap_coor
-
+from matplotlib.ticker import FormatStrFormatter
 
 # %%plotting parametres
 from matplotlib import rc
@@ -69,20 +69,22 @@ band_ls = ['160w']
 # =============================================================================
 # Matching Lists
 # =============================================================================
-matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+matching_lists = 1#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_band = 'Paβ'
-matching_band = 'J'
+matching_band = 'J'#!!!
 
 
-
+twomass_comp = 0
 # =============================================================================
-# Gaia parametres
+# GAIA PARAMETERS
 # =============================================================================
 radius = 500*u.arcsec
 max_sep = 50*u.mas
-mag_gaia = [12,18]
-e_pm_gaia = 1
+mag_gaia = [10,20]
+e_pm_gaia = 0.3
 e_pos_gaia = 1
+# dataR = 3
+dataR = 4
 # =============================================================================
 # HST observation
 # =============================================================================
@@ -92,8 +94,8 @@ pixSca = 0.12825 #arcsec/pixel
 
 e_pos_cat  = 1# in arcsec. The position errors from starfinder lists are largely overstatimated!!!
 
-# red_techn = 'Gaia'
-red_techn = 'Original'
+red_techn = 'Original'#!!! Reduced using the low SNR psf from Rainer original scripts
+# red_techn = 'other'#!!!
 # =============================================================================
 # Aligment paremeters
 # =============================================================================
@@ -193,18 +195,25 @@ for zone in zones[0+sigu:1+sigu]:
         tmp1 = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch1/tmp/'
         tmp2 = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch2/tmp/'
         pm_results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/'
-    
+
         for epoch in range(1,3):
-            
-            # if red_techn == 'Gaia':
-            #     results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}_Align/f{band}/epoch{epoch}/'
-            #     cat = Table.read(results + f'{zone}_EP{epoch}_f{band}_drz_sci_stars{band}.txt', format = 'ascii')
-            #     ima = fits.open(folder  + f'{zone}/gaia_alignment/Epoch{epoch}/{zone}_EP{epoch}_f{band}_drz_sci.fits')
-            #     wcs = WCS(ima[0].header)
-            #     scale_pix = np.sqrt(ima[0].header['CD1_1']**2 + ima[0].header['CD2_1']**2 )*3600
-                
+            results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'
+
             if red_techn == 'Original':
-                results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'
+                if not matching_lists:
+                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}_ori.txt', format = 'ascii')
+                    
+                    # hst_ep2_f160w_drz_stars160w
+                    # cat = Table.read(results + f'hst_ep{epoch}_f{band}_drz_stars160w_ori.txt', format = 'ascii')
+                    cat['id'] = np.arange(1,len(cat)+1)
+                if matching_lists:
+                    # cat = Table.read(results + f'hst_{zone}_epoch{epoch}_HJ.txt', format = 'ascii')
+                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_H{matching_band}_ori.txt', format = 'ascii')
+                    cat['ra'].unit = 'deg'
+                    cat['dec'].unit = 'deg'
+                    mask_hj = cat[f'{matching_band}'] < 99
+                    cat = cat[mask_hj]
+            else:
                 if not matching_lists:
                     # cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
                     
@@ -218,52 +227,53 @@ for zone in zones[0+sigu:1+sigu]:
                     cat['dec'].unit = 'deg'
                     mask_hj = cat[f'{matching_band}'] < 99
                     cat = cat[mask_hj]
-                pattern = folder + f"{zone}/epoch{epoch}/hst_*f{band}*"
-                
-                ima_name = os.path.basename(glob(pattern)[0])
-                ima = fits.open(glob(pattern)[0] + f'/{ima_name}_drz.fits')
-                wcs = WCS(ima[1].header)
-                scale_pix = np.sqrt(ima[1].header['CD1_1']**2 + ima[1].header['CD2_1']**2 )*3600
-#
-                if epoch == 1:
-                    figI = plt.figure()
-                    axI = figI.add_subplot(111, projection=wcs)
-                    axI.set_title(f'{zone}')
-                    normP = ImageNormalize(
-                        ima[1].data,
-                        interval=PercentileInterval(99.5),
-                        stretch=LogStretch()
-                        # stretch=AsinhStretch()
-                        
-                    )
-                    axI.imshow(
-                        ima[1].data,
-                        origin='lower',
-                        cmap='gray',
-                        norm=normP
-                    )
-                    msco = SkyCoord(
-                    mstar['RA'],
-                    mstar['Dec'],
-                    unit=(u.hourangle, u.deg)
-                    )
-                     
-                    axI.scatter(
-                    msco.ra.deg,
-                    msco.dec.deg,
-                    transform=axI.get_transform('world'),
-                    marker='o',
-                    s=200,
-                    color = 'cyan',
-                    facecolor = 'none',
-                    zorder=3,
-                    label = f'Ms {mstar["Target"]}'
-                    )
-                    axI.legend()
                     
+            pattern = folder + f"{zone}/epoch{epoch}/hst_*f{band}*"
                 
-                    plt.show()
-                    plt.close(figI)
+            ima_name = os.path.basename(glob(pattern)[0])
+            ima = fits.open(glob(pattern)[0] + f'/{ima_name}_drz.fits')
+            wcs = WCS(ima[1].header)
+            scale_pix = np.sqrt(ima[1].header['CD1_1']**2 + ima[1].header['CD2_1']**2 )*3600
+#
+            if epoch == 1:
+                figI = plt.figure()
+                axI = figI.add_subplot(111, projection=wcs)
+                axI.set_title(f'{zone}, {red_techn}')
+                normP = ImageNormalize(
+                    ima[1].data,
+                    interval=PercentileInterval(99.5),
+                    stretch=LogStretch()
+                    # stretch=AsinhStretch()
+                    
+                )
+                axI.imshow(
+                    ima[1].data,
+                    origin='lower',
+                    cmap='gray',
+                    norm=normP
+                )
+                msco = SkyCoord(
+                mstar['RA'],
+                mstar['Dec'],
+                unit=(u.hourangle, u.deg)
+                )
+                 
+                axI.scatter(
+                msco.ra.deg,
+                msco.dec.deg,
+                transform=axI.get_transform('world'),
+                marker='o',
+                s=200,
+                color = 'cyan',
+                facecolor = 'none',
+                zorder=3,
+                label = f'Ms {mstar["Target"]}'
+                )
+                axI.legend()
+                
+            
+                plt.show()
+                plt.close(figI)
             # plt.subplot(projection=wcs) 
             # # plt.imshow(ima[1].data, origin='lower', cmap = 'grey', norm =LogNorm(vmin =0.01, vmax = 10))  
             # plt.grid(color='white', ls='solid')
@@ -286,7 +296,11 @@ for zone in zones[0+sigu:1+sigu]:
             cat[f'd{b_name}'] = ((2.5 / np.log(10)) * (cat['sf'] / cat['f'])).round(4)
             
             if not matching_lists:
-                cat.write(results + f'calib_{zone}_EP{epoch}_f{band}_drz_sci_stars{band}.txt', format = 'ascii', overwrite = True )
+                
+                if red_techn == 'Original':  
+                    cat.write(results + f'calib_{zone}_EP{epoch}_f{band}_drz_sci_stars{band}_ori.txt', format = 'ascii', overwrite = True )
+                else:
+                    cat.write(results + f'calib_{zone}_EP{epoch}_f{band}_drz_sci_stars{band}.txt', format = 'ascii', overwrite = True )
                 
                 
                 
@@ -342,7 +356,7 @@ for zone in zones[0+sigu:1+sigu]:
                 
             fig, (ax, ax2) = plt.subplots(1,2, figsize = (12,6))
             ax2.set_title(f'Epoch{epoch} ZP = {ZP: .3f}')
-            ax.set_title(f'{zone} {b_name}')
+            ax.set_title(f'{zone} {b_name}, {red_techn}')
             h = ax.hexbin(cat[f'{b_name}'], cat['sxy'], norm = LogNorm())
             cbar = plt.colorbar(h, ax=ax)
             ax.set_ylabel('$\sqrt{\sigma{x}^2 + \sigma{y}^2}$ [arcsec]', fontsize = 12)
@@ -367,10 +381,53 @@ for zone in zones[0+sigu:1+sigu]:
         
         cat1 = cat_dic['cat1'] 
         cat2 = cat_dic['cat2'] 
-       
+        
+        
+        twomass = Table.read(pruebas + f'{zone}_2MASS.csv')
+        
+        fig, ax = plt.subplots(1,1)
+        ax.scatter(cat1['ra'], cat1['dec'],)
+        ax.scatter(twomass['ra'], twomass['dec'],)
+        
+        
+# %%
+            
+        
+        if twomass_comp:
+            # ------------------------------------------------------------------
+            # Sky coordinates
+            # ------------------------------------------------------------------
+            c1 = SkyCoord(ra=cat1['ra'], dec=cat1['dec'], unit='deg', frame='icrs')
+            c2 = SkyCoord(ra=twomass['ra'], dec=twomass['dec'], unit='deg',
+                          frame='icrs')
+            
+            # ------------------------------------------------------------------
+            # Cross-match: nearest 2MASS source for every catalog star
+            # ------------------------------------------------------------------
+            idx, d2d, _ = c1.match_to_catalog_sky(c2)
+            
+            sep = d2d.arcsec
+            max_sep = 0.5      # arcsec; 2MASS astrometry is good to ~0.1-0.2"
+            
+            matched = sep <= max_sep
+            
+            print('Catalog stars:  {0}'.format(len(cat1)))
+            print('Matched:        {0}  (within {1}" )'.format(np.sum(matched), max_sep))
+            
+            fig, ax = plt.subplots(1,1)
+            ax.set_title(red_techn)
+            ax.scatter(cat1['H'][matched],cat1['H'][matched] - twomass['h_m'][idx[matched]])
+            ax.axhline(np.mean(cat1['H'][matched] - twomass['h_m'][idx[matched]]), color = 'tab:orange', label = 'mean = %.2f'%(np.mean(cat1['H'][matched] - twomass['h_m'][idx[matched]])))
+            ax.axhline(np.mean(cat1['H'][matched] - twomass['h_m'][idx[matched]]) + np.std(cat1['H'][matched] - twomass['h_m'][idx[matched]]), ls = 'dashed', color = 'r',label = '$\pm\sigma$ = %.2f '%( np.std(cat1['H'][matched] - twomass['h_m'][idx[matched]])))
+            ax.axhline(np.mean(cat1['H'][matched] - twomass['h_m'][idx[matched]]) - np.std(cat1['H'][matched] - twomass['h_m'][idx[matched]]), ls = 'dashed', color = 'r')
+            ax.legend()
+        
+        # ax.scatter(cat1['J'][matched],cat1['J'][matched] - twomass['j_m'][idx[matched]])
+        
+        # stop(452)
         # %%
         fig, ax = plt.subplots(1,1)
-        ax.set_title(f'{zone} {b_name}')
+        ax.set_title(f'{zone} {b_name}, {red_techn}')
         ax.scatter(cat1['ra'], cat1['dec'], label = 'Ep1' )
         ax.scatter(cat2['ra'], cat2['dec'], label = 'Ep2')
         # ax.scatter(cat1['x'], cat1['y'])
@@ -406,7 +463,8 @@ for zone in zones[0+sigu:1+sigu]:
         
         # %%
         
-        idx1, idx2, sep2d, _ = search_around_sky(cat1_rd, cat2_rd, max_sep)
+        idx1, idx2, sep2d, _= search_around_sky(cat1_rd, cat2_rd, max_sep)
+        # idx1, idx2, sep2d, _ = search_around_sky(cat1_rd, cat2_rd, max_sep)
         
         count1 = Counter(idx1)
         count2 = Counter(idx2)
@@ -430,7 +488,7 @@ for zone in zones[0+sigu:1+sigu]:
         
         # fig, ax = plt.subplots(1,figsize = (7,7))
         fig, (ax, ax2) = plt.subplots(1,2,figsize = (14,7))
-        ax.set_title(f'{zone} {b_name}')
+        ax.set_title(f'{zone} {b_name}, {red_techn}')
         ax.axhline(np.mean(diff_H), color = 'tab:orange', label = f'$\Delta H$ = {np.mean(diff_H): .2f} ')
         ax.axhline(np.mean(diff_H) + np.std(diff_H), ls = 'dashed' ,color = 'r', label = f'$\pm\sigma$ = {np.std(diff_H): .2f} ')
         ax.axhline(np.mean(diff_H) - np.std(diff_H), ls = 'dashed' ,color = 'r')
@@ -500,7 +558,7 @@ for zone in zones[0+sigu:1+sigu]:
         
         fig,(ax,ax2) = plt.subplots(1,2, figsize = (8,4))
         # ax.set_title(f'Matching starts {len(cat2_match)}')
-        ax.set_title(f'{zone} {b_name}')
+        ax.set_title(f'{zone} {b_name}, {red_techn}')
         ax.hist(diff_H[np.logical_not(mask_H.mask)], bins = 'auto',histtype = 'step', label = f'\u2605 = {len(cat2_match)}')
         ax.hist(diff_H, bins = 'auto', color = 'grey', alpha = 0.3)
         ax.axvline(np.mean(diff_H), color = 'k', ls = 'dashed', label = '$\overline{\Delta H}$= %.2f$\pm$%.2f'%(np.mean(diff_H),np.std(diff_H)), lw = 0.5)
@@ -577,8 +635,11 @@ for zone in zones[0+sigu:1+sigu]:
         
         
         
-        dx = (cat1_mi['xp'].value - cat2_mi['xp'].value)*1000
-        dy = (cat1_mi['yp'].value - cat2_mi['yp'].value)*1000
+        # dx = (cat1_mi['xp'].value - cat2_mi['xp'].value)*1000
+        # dy = (cat1_mi['yp'].value - cat2_mi['yp'].value)*1000
+        
+        dx = (cat2_mi['xp'].value - cat1_mi['xp'].value)*1000
+        dy = (cat2_mi['yp'].value - cat1_mi['yp'].value)*1000
         
         cat1_mi['sx'].unit = u.arcsec
         cat1_mi['sy'].unit = u.arcsec
@@ -609,7 +670,7 @@ for zone in zones[0+sigu:1+sigu]:
         cat1_mi = filter_hst_data(cat1_mi, max_e_pos = e_pm_cat)
         
         fig, (ax,ax2) = plt.subplots(1,2, figsize = (7,3.5))
-        ax.set_title(f'[{b_name}], {zone}')
+        ax.set_title(f'[{b_name}], {zone}, {red_techn}')
         ax.hist(cat1_mi['pm_x'], histtype = 'step', bins = 'auto', label = f'$\mu_{{x}} = {np.mean(cat1_mi["pm_x"]): .2f}$\n$\sigma_{{x}} = {np.std(cat1_mi["pm_x"]): .2f}$')
         ax.set_xlabel('$\mu_{x}$ [mas/yr]')
         ax.set_ylabel('#')
@@ -621,6 +682,7 @@ for zone in zones[0+sigu:1+sigu]:
         
         fig, (ax,ax2) = plt.subplots(1,2, figsize = (7,3.5))
         
+        ax.set_title(f'{red_techn}')
         ax.hexbin(cat1_mi['H'],cat1_mi['dpm_x'], norm = LogNorm())
         ax2.hexbin(cat1_mi['H'],cat1_mi['dpm_y'], norm = LogNorm())
         ax.set_xlabel('H')
@@ -631,22 +693,25 @@ for zone in zones[0+sigu:1+sigu]:
         ax2.set_ylabel('dpm_y [mas/yr]')
         
         
-# %%
-        fig, ax = plt.subplots(1,1)
-        ax.set_title(f'{zone}')
-        ax.hexbin(cat2_mi[matching_band] - cat2_mi['H'], cat2_mi['H'], norm = LogNorm() )
-        # ax.scatter(cat2_mi[matching_band] - cat2_mi['H'], cat2_mi['H'] )
-        ax.invert_yaxis()
-        ax.set_xlabel(f'${matching_band}-H$')
-        ax.set_ylabel('$H$')
-        # ax.set_xlim(0,3)
+# %%    
+        if matching_lists:
+            fig, ax = plt.subplots(1,1)
+            ax.set_title(f'{zone}, {red_techn}')
+            ax.hexbin(cat2_mi[matching_band] - cat2_mi['H'], cat2_mi['H'], norm = LogNorm() )
+            # ax.scatter(cat2_mi[matching_band] - cat2_mi['H'], cat2_mi['H'] )
+            ax.invert_yaxis()
+            ax.set_xlabel(f'${matching_band}-H$')
+            ax.set_ylabel('$H$')
+            # ax.set_xlim(0,3)
         
         
         # stop(630)
 # %%
         
-
-        cat1_mi.write(pm_results + f'pm_{zone}_{band}_posEpo1.txt', format = 'ascii', overwrite = True)
+        if red_techn == 'Original':
+            cat1_mi.write(pm_results + f'pm_{zone}_{band}_posEpo1_ori.txt', format = 'ascii', overwrite = True)
+        else:
+            cat1_mi.write(pm_results + f'pm_{zone}_{band}_posEpo1.txt', format = 'ascii', overwrite = True)
         
         carmen = '/Users/amartinez/Desktop/for_people/for_Carmen/SOMA_HST_catalogs/'
         cat1_mi.write(carmen + f'pm_{zone}_{band}_posEpo1.txt', format = 'ascii', overwrite = True)
@@ -708,7 +773,7 @@ for zone in zones[0+sigu:1+sigu]:
         
         try:
             
-            gaia = Table.read(pruebas  +f'gaia_{zone}_{radius.value: .0f}.ecsv', format = 'ascii.ecsv')
+            gaia = Table.read(pruebas  +f'gaiaDR{dataR}_{zone}_{radius.value:.0f}.ecsv', format = 'ascii.ecsv')
             # gaia = Table.read(pruebas1  + 'gaia_f1%s_f2%s_r400.ecsv'%(field_one,field_two))
             
             # gaia = Table.read('/Users/amartinez/Desktop/PhD/HAWK/GNS_1relative_SUPER/pruebas/gaia_f1D19_f216_r269.ecsv')
@@ -717,14 +782,15 @@ for zone in zones[0+sigu:1+sigu]:
             print('Gaia from web')
             # center = SkyCoord(l = np.mean(gns1['l']), b = np.mean(gns1['b']), unit = 'degree', frame = 'galactic').icrs
         
-            Gaia.MAIN_GAIA_TABLE = "gaiadr3.gaia_source" # Select early Data Release 3
+            # Gaia.MAIN_GAIA_TABLE = "gaiadr3.gaia_source" # Select early Data Release 3
+            Gaia.MAIN_GAIA_TABLE = f"gaiadr{dataR}.gaia_source" # Select early Data Release 3
             Gaia.ROW_LIMIT = -1  # it not especifty, Default rows are limited to 50. 
             # j = Gaia.cone_search_async(center, radius = abs(radius))
             j = Gaia.cone_search_async(center, radius = radius)
             gaia = j.get_results()
             os.makedirs(pruebas, exist_ok=True)
-            gaia.write(pruebas  + f'gaia_{zone}_{radius.value: .0f}.ecsv', format = 'ascii.ecsv', overwrite = True)
-            gaia = Table.read(pruebas  +f'gaia_{zone}_{radius.value: .0f}.ecsv', format = 'ascii.ecsv')
+            gaia.write(pruebas  + f'gaiaDR{dataR}_{zone}_{radius.value:.0f}.ecsv', format = 'ascii.ecsv', overwrite = True)
+            gaia = Table.read(pruebas  +f'gaiaDR{dataR}_{zone}_{radius.value:.0f}.ecsv', format = 'ascii.ecsv')
         
         gaia = filter_gaia_data(
             gaia_table=gaia,
@@ -732,14 +798,17 @@ for zone in zones[0+sigu:1+sigu]:
             duplicated_source= False,
             parallax_over_error_min=-10,
             astrometric_excess_noise_sig_max=2,
-            phot_g_mean_mag_min= mag_gaia[1],
-            phot_g_mean_mag_max= mag_gaia[0],
+            phot_g_mean_mag_min = mag_gaia[1],
+            phot_g_mean_mag_max = mag_gaia[0],
             pm_min=None,
-            pmra_error_max=e_pm_gaia,
-            pmdec_error_max=e_pm_gaia,
-            ra_error_max = e_pos_gaia,
-            dec_error_max = e_pos_gaia,
-            # min_angular_separation_arcsec = 0.1*u.arcsec
+            pmra_error_max= e_pm_gaia,
+            pmdec_error_max= e_pm_gaia,
+            ra_error_max= e_pos_gaia,
+            dec_error_max= e_pos_gaia,
+            ruwe = 1.4,
+            # Gaia DR4 only (ignored for DR3):
+            unreliable_astrometry = False,
+            blended_max = 0,
             )
         
     
@@ -792,8 +861,10 @@ for zone in zones[0+sigu:1+sigu]:
         pm_x_gaia = c_proj.pm_lon_coslat  # mas/yr
         pm_y_gaia = c_proj.pm_lat        # mas/yr
         
-        gaia['pm_x'] = pm_x_gaia*-1
-        gaia['pm_y'] = pm_y_gaia*-1
+        gaia['pm_x'] = pm_x_gaia
+        gaia['pm_y'] = pm_y_gaia
+        # gaia['pm_x'] = pm_x_gaia*-1
+        # gaia['pm_y'] = pm_y_gaia*-1
         
         gaia_c = SkyCoord(ra = gaia['ra1'], dec = gaia['dec1'], frame = 'icrs')
         cat_c = SkyCoord(ra = cat1_mi['ra'], dec = cat1_mi['dec'], frame = 'icrs')
@@ -813,7 +884,7 @@ for zone in zones[0+sigu:1+sigu]:
         
         # ax.scatter(gns_w[::100], gns_cat['b'][::100], alpha =0.1, color = 'k')
         # ax.scatter(ga_w, gaia['b'], label = 'Gaia', s= 10)
-        ax.set_title(f'{zone} {b_name}')
+        ax.set_title(f'{zone} {b_name}, {red_techn}')
         ax.set_title(f'Matches = {len(cat_m)}\nMin dist = {max_sep} ')
         ax.scatter(cat1_mi['ra'], cat1_mi['dec'])
         ax.scatter(gaia_m['ra'], gaia_m['dec'],s =10, label = 'Gaia Match')
@@ -834,16 +905,45 @@ for zone in zones[0+sigu:1+sigu]:
         diff_pmy = diff_pmy_all[mask]
         
         # %%
-        fig, (ax, ax2) = plt.subplots(1,2, figsize = (10,5))
-        ax.set_title(f'{zone} {b_name}')
-        ax.hist(diff_pmx_all, bins = 'auto', color = 'gray',alpha = 0.3)
-        ax2.hist(diff_pmy_all, bins = 'auto', color = 'gray',alpha = 0.3)
-        ax.hist(diff_pmx, histtype = 'step', label = f'$\Delta\overline{{\mu}}_{{x}} = {np.mean(diff_pmx): .2f}$\n$\sigma_{{x}} = {np.std(diff_pmx): .2f}$')
-        ax2.hist(diff_pmy, histtype = 'step', label = f'$\Delta\overline{{\mu}}_{{y}} = {np.mean(diff_pmy): .2f}$\n$\sigma_{{x}} = {np.std(diff_pmy): .2f}$')
-        ax.set_xlabel('$\Delta \mu_{xp}$ [mas/yr]')
+        
+        rcParams.update({
+        "figure.figsize": (10, 5),
+        "font.size": 18,
+        "axes.labelsize": 18,
+        "xtick.labelsize": 16,
+        "ytick.labelsize": 16,
+        "legend.fontsize": 12
+    })
+        
+
+        
+        fig, (ax, ax2) = plt.subplots(1,2)
+        # ax.set_title(f'{zone} {b_name}, {re1d_techn}')
+        # ax2.set_title(f'GaiaDR{dataR} = {len(diff_pmx_all)}')
+        # ax.hist(diff_pmx_all, bins = 'auto', color = 'gray',alpha = 0.3)
+        # ax2.hist(diff_pmy_all, bins = 'auto', color = 'gray',alpha = 0.3)
+        ax.hist(diff_pmx, histtype = 'step', lw = 2,label = f'$\Delta\overline{{\mu}}_{{x}} = {np.mean(diff_pmx): .2f}$\n$\sigma_{{x}} = {np.std(diff_pmx): .2f}$')
+        ax2.hist(diff_pmy, histtype = 'step', lw = 2, label = f'$\Delta\overline{{\mu}}_{{y}} = {np.mean(diff_pmy): .2f}$\n$\sigma_{{x}} = {np.std(diff_pmy): .2f}$')
+        ax.set(xlabel = '$\Delta \mu_{xp}$ [mas/yr]', ylabel = '#stars')
         ax2.set_xlabel('$\Delta \mu_{yp}$ [mas/yr]')
-        ax.legend()
+        # ax.axvline(l[0], ls = 'dashed', color = 'r', label = '3$\sigma$')
+        # ax.axvline(l[1], ls = 'dashed', color = 'r')
+        # ax2.axvline(l[2], ls = 'dashed', color = 'r')
+        # ax2.axvline(l[3], ls = 'dashed', color = 'r')
+        limx = ax.get_xlim()
+        limx2 = ax2.get_xlim()
+        ax.set_xlim(limx[0]-2, limx[1]+2)
+        ax2.set_xlim(limx2[0]-2, limx2[1]+2)
+        ax.yaxis.set_major_formatter(FormatStrFormatter('%.0f'))
+        ax2.yaxis.set_major_formatter(FormatStrFormatter('%.0f'))
+        ax.legend(loc = 2)
         ax2.legend()
+       
+
+        meta = {'Script':'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/scripts/hst_relative_alignment.py'}
+        plt.savefig(f'/Users/amartinez/Desktop/PhD/My_papers/SOMA/images/GaiaDR{dataR}_resi_{zone}_{red_techn}.png',bbox_inches = 'tight', dpi = 300, transparent = True, metadata = meta)
+
+        
         # %%
         
         region_vectors(
