@@ -149,6 +149,8 @@ look_for_cluster = 'no'
 # Dictionaries
 # =============================================================================
 cat_dic = {}
+cat_full_dic = {}# full lists (before the J < 99 cut), only used for the epoch-to-epoch match
+row_dic = {}# rows of the full lists that survive the cuts (J < 99, error cut)
 obst_dic = {}
 gaia_dic = {}
 # center = SkyCoord(ra = 282.41000248, dec = -0.78212655, unit = 'degree', frame = 'icrs')
@@ -212,6 +214,8 @@ for zone in zones[0+sigu:1+sigu]:
                     cat = Table.read(results + f'hst_{zone}_epoch{epoch}_H{matching_band}_ori.txt', format = 'ascii')
                     cat['ra'].unit = 'deg'
                     cat['dec'].unit = 'deg'
+                    cat['row_full'] = np.arange(len(cat))# row in the full list, used by the epoch match
+                    cat_full_dic[f'cat{epoch}'] = cat
                     mask_hj = cat[f'{matching_band}'] < 99
                     cat = cat[mask_hj]
             else:
@@ -226,6 +230,8 @@ for zone in zones[0+sigu:1+sigu]:
                     cat = Table.read(results + f'hst_{zone}_epoch{epoch}_H{matching_band}.txt', format = 'ascii')
                     cat['ra'].unit = 'deg'
                     cat['dec'].unit = 'deg'
+                    cat['row_full'] = np.arange(len(cat))# row in the full list, used by the epoch match
+                    cat_full_dic[f'cat{epoch}'] = cat
                     mask_hj = cat[f'{matching_band}'] < 99
                     cat = cat[mask_hj]
                     
@@ -381,7 +387,10 @@ for zone in zones[0+sigu:1+sigu]:
             
         
             cat = filter_hst_data(cat, max_e_pos = e_pos_cat)
-           
+            if 'row_full' in cat.colnames:
+                row_dic[f'cat{epoch}'] = np.array(cat['row_full'])
+                cat.remove_column('row_full')
+
             obst_dic[f't{epoch}'] = obst
             cat_dic[f'cat{epoch}'] = cat
         
@@ -469,22 +478,46 @@ for zone in zones[0+sigu:1+sigu]:
         
         # %%
         
-        idx1, idx2, sep2d, _= search_around_sky(cat1_rd, cat2_rd, max_sep)
-        # idx1, idx2, sep2d, _ = search_around_sky(cat1_rd, cat2_rd, max_sep)
-        
-        count1 = Counter(idx1)
-        count2 = Counter(idx2)
-        
-        # Step 3: Create mask for one-to-one matches only
-        mask_unique = np.array([
-            count1[i1] == 1 and count2[i2] == 1
-            for i1, i2 in zip(idx1, idx2)
-        ])
-        
-        # Step 4: Apply the mask
-        idx1_clean = idx1[mask_unique]
-        idx2_clean = idx2[mask_unique]
-        
+        # =============================================================================
+        # Epoch-to-epoch match (for the magnitude comparison and the first transform)
+        # 1) Match the FULL lists. Cutting J < 99 first can remove a star's real
+        #    counterpart, and the star then pairs with a faint neighbour (huge Delta H).
+        # 2) Remove the bulk WCS offset between the epochs (~50 mas for G028.20-00.05)
+        #    before applying max_sep; otherwise most real pairs fall outside max_sep.
+        # 3) Keep mutual nearest neighbours only (one-to-one).
+        # 4) Keep the pairs whose two stars are both in cat1 and cat2 (J < 99, error cut).
+        # =============================================================================
+        if matching_lists:
+            full1, full2 = cat_full_dic['cat1'], cat_full_dic['cat2']
+        else:
+            full1, full2 = cat1, cat2
+        full1_rd = SkyCoord(ra = full1['ra'], dec = full1['dec'], unit = 'degree')
+        full2_rd = SkyCoord(ra = full2['ra'], dec = full2['dec'], unit = 'degree')
+
+        i_nn, d_nn, _ = full1_rd.match_to_catalog_sky(full2_rd)
+        near = d_nn < 0.5*u.arcsec
+        dlon, dlat = full1_rd[near].spherical_offsets_to(full2_rd[i_nn[near]])
+        off_lon, off_lat = np.median(dlon.to(u.mas)), np.median(dlat.to(u.mas))
+        print(f'Bulk offset Ep2 - Ep1: dRA*cos(Dec) = {off_lon:.1f}, dDec = {off_lat:.1f}')
+        full2_rd_sh = full2_rd.spherical_offsets_by(-off_lon, -off_lat)
+
+        i12, d12, _ = full1_rd.match_to_catalog_sky(full2_rd_sh)
+        i21, _, _ = full2_rd_sh.match_to_catalog_sky(full1_rd)
+        mutual = (i21[i12] == np.arange(len(full1))) & (d12 < max_sep)
+        f1_idx = np.where(mutual)[0]
+        f2_idx = i12[mutual]
+
+        if matching_lists:
+            # position of each full-list row inside cat1 / cat2 (-1 = cut by J < 99 or by the error cut)
+            pos1 = np.full(len(full1), -1); pos1[row_dic['cat1']] = np.arange(len(cat1))
+            pos2 = np.full(len(full2), -1); pos2[row_dic['cat2']] = np.arange(len(cat2))
+        else:
+            pos1, pos2 = np.arange(len(cat1)), np.arange(len(cat2))
+        keep = (pos1[f1_idx] >= 0) & (pos2[f2_idx] >= 0)
+        idx1_clean = pos1[f1_idx[keep]]
+        idx2_clean = pos2[f2_idx[keep]]
+        print(f'Epoch match: {len(f1_idx)} one-to-one pairs within {max_sep}, {len(idx1_clean)} kept')
+
         cat1_match= cat1[idx1_clean]
         cat2_match = cat2[idx2_clean]
         

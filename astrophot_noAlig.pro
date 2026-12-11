@@ -52,13 +52,21 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
               ; load image and noise map
             ;   im = readfits(path + nam + '.fits',header,EXT=0) ;careful here! check the extension!
               im = readfits(path + nam + '.fits',header,EXT=1) ;careful here! check the extension!
-              good = where(FINITE(im),complement=isnan)
-              im[isnan] = 0
+              good = where(FINITE(im),complement=isnan, ncomplement=n_nan)
+              if n_nan gt 0 then im[isnan] = 0
 ;               noise = sqrt(im)
               
               im_ext0 = readfits(path + nam + '.fits',header0,EXT=0)
               exp = sxpar(header0,'EXPTIME')
               noise = sqrt(abs(im*exp))/exp
+              ; Pixels without data (NaN set to 0 above) have noise = 0 here. StarFinder weights
+              ; each pixel by 1/noise^2 and turns noise = 0 into a weight ~1e15 times that of the
+              ; brightest pixel (fitstars.pro, fs_weights), so these pixels dominate any fit box
+              ; that touches them (wrong fluxes for stars near the footprint edges).
+              ; Give them a huge noise instead, i.e. ~zero weight. The drz image is not
+              ; sky-subtracted, so real pixels never get close to noise = 0.
+              nodata = where(noise le 0, n_nodata)
+              if n_nodata gt 0 then noise[nodata] = 1e10
             ;   noise = READFITS(path + nam + '.fits',header, EXT=2)
             ;   writefits, path + 'im.fits', im, /COMPRESS
             ;   writefits, path + 'noise.fits', noise, /COMPRESS

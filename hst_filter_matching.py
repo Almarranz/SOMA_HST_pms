@@ -303,8 +303,13 @@ for data_set in range(1,2):
             crd2 = SkyCoord(ra = cat2['ra'], dec = cat2['dec'], unit = 'degree', frame = 'fk5')
             
             
+            # One-to-one (mutual nearest neighbour) match: a J star is only given to the H source
+            # that is also its own nearest neighbour. With a one-way nearest-neighbour match,
+            # several H sources could take the same J star, and a faint H detection next to a
+            # bright star could take the bright star's J (the bright star then got J = 99.9999).
             idx, d2d, _ = crd1.match_to_catalog_sky(crd2, nthneighbor=1)
-            match_mask = d2d < max_sep
+            idx_back, _, _ = crd2.match_to_catalog_sky(crd1, nthneighbor=1)
+            match_mask = (d2d < max_sep) & (idx_back[idx] == np.arange(len(cat1)))
             cat1_m = cat1[match_mask]
             cat2_m = cat2[idx[match_mask]]
             print(40*'+')
