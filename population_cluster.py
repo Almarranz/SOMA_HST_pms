@@ -393,13 +393,16 @@ for i in range(n_iter):
               '-> NO CLUSTER FOUND (recovery 0%)'.format(
                   sigma_pm, sigma_pos))
         continue
-    best = (0, 0, 0, 0)
-    if len(clus_dic) == 0:
-        continue
+    # Keep the candidate with the most injected members. If no candidate
+    # contains any injected star (TP = 0 for all), keep the largest one:
+    # all 75 members count as FN and its members as FP. (Previously best
+    # started at (0, 0, 0, 0) and such trials were stored with FN = 0.)
+    best = None
     for cnum in range(len(clus_dic)):
         pred = np.isin(out['id'], clus_dic[f'clus_{cnum}']['id'])
-        tn, fp, fn, tp = confusion_matrix(truth, pred).ravel()
-        if tp > best[0]:
+        tn, fp, fn, tp = confusion_matrix(truth, pred, labels=[False, True]).ravel()
+        if (best is None or tp > best[0]
+                or (tp == 0 and best[0] == 0 and fp > best[2])):
             best = (tp, fn, fp, tn)
 
     tp, fn, fp, tn = best

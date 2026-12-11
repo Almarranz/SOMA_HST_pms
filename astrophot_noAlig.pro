@@ -9,13 +9,13 @@ PRO ASTROPHOT_noAlig, zone, filter, epoch
 ; epoch = '2'
 epochs = ['1', '2']
 ; epochs = ['1']
-filters = ['160w', '110w', '128n', '164n']
+; filters = ['160w', '110w', '128n', '164n']
 ; filters = ['128n', '164n']
-; filters = ['160w']
+filters = ['160w']
 ; filters = ['128n']
 
-zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-; zones = ['G028.20-00.05']
+; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+zones = ['G028.20-00.05']
 
 
 FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
@@ -26,9 +26,9 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
         filter = filters[flt]
         
         FOR i = 0, N_ELEMENTS(epochs)-1 DO BEGIN
+            ;epoch = epochs[i]
+            background   = !NULL
             epoch = epochs[i]
-                 = !NULL
-               epoch = epochs[i]
             base = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability/'+ zone +'/epoch'+ epoch +'/'
             
             pattern = base + 'hst_*' + filter + '*'
@@ -47,7 +47,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
               
             
             ;   psf = readfits(path + 'psf_'+filter+'.fits') ;use Rainer's PSF worst case scenerio. psf = readfits(path + 'psf_'+filter+'_rainer.fits')
-              psf = readfits(tmpdir + 'psf_gui_'+filter+'.fits') ;use Rainer's PSF worst case scenerio. psf = readfits(path + 'psf_'+filter+'_rainer.fits')
+              psf = readfits(tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits') ;use Rainer's PSF worst case scenerio. psf = readfits(path + 'psf_'+filter+'_rainer.fits')
             
               ; load image and noise map
             ;   im = readfits(path + nam + '.fits',header,EXT=0) ;careful here! check the extension!
@@ -92,7 +92,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; for small values (~0.7) you will pick up spurious sources in the
             ; regionwhere the diffuse emission is high
             ; With 0.9 you still pick up sources in the region of diffuse emission
-              min_correlation = 0.9
+              min_correlation = 0.95
             
             
             ; General settings for StarFinder

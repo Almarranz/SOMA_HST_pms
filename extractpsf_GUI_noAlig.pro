@@ -15,10 +15,10 @@ epochs = ['1', '2']
 ; epochs = ['1']
 ; filters = ['160w', '110w', '128n', '164n']
 
-; filters = ['160w', '110w']
+filters = ['160w']
 ; filters = ['128n', '164n']
 ; filters = ['128n']
-filters = ['110w']
+; filters = ['110w']
 
 ; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
 zones = [ 'G028.20-00.05']
@@ -156,8 +156,8 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
            print,mid
            
            ; Optional GUI-equivalent halo smoothing
-        ; do_halo_smooth = 1
-        do_halo_smooth = 0
+        do_halo_smooth = 1
+        ;do_halo_smooth = 0
         
         IF do_halo_smooth THEN BEGIN
            sz_psf = size(psf)
@@ -177,14 +177,24 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
         ;    psf = psf / total(psf)
         ENDIF
         
-           psf = psf/total(psf)  ; normalization of PSF
+          sz = size(psf)
+          n1 = sz[1]
+          n2 = sz[2]
+          mid =  n1/2
+        ;  mmm, psf, skymod, skysigma , skyskew
+        ;  psf = psf - skymod
+        ;  neg = where(psf lt 0)
+        ;  psf[neg] = 0
+          psf = circ_mask(psf, mid, mid, maskrad)  
+        
+         psf = psf/total(psf)  ; normalization of PSF
           
-          WRITEFITS, tmpdir + 'psf_gui_' + filter + '.fits', psf
+          WRITEFITS, tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits', psf
           WRITEFITS, tmpdir + 'background_gui_' + filter + '.fits', background
           WRITEFITS, tmpdir + 'noise_wht_' + filter + '.fits', noise
         
-        ;   PRINT, 'PSF written to: ', tmpdir + 'psf_gui_' + filter + '.fits'
-          PRINT, 'PSF written to: ', tmpdir + 'psf_' + filter + '.fits'
+          PRINT, 'PSF written to: ', tmpdir + 'psf_gui_' + filter + '.fits'
+;           PRINT, 'PSF written to: ', tmpdir + 'psf_' + filter + '.fits'
           PRINT, 'Measured PSF FWHM (pixels): ', psf_fwhm
         
     endfor ; this is for the epochs

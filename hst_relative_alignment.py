@@ -69,7 +69,7 @@ band_ls = ['160w']
 # =============================================================================
 # Matching Lists
 # =============================================================================
-matching_lists = 1#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_band = 'Paβ'
 matching_band = 'J'#!!!
 
@@ -94,8 +94,8 @@ pixSca = 0.12825 #arcsec/pixel
 
 e_pos_cat  = 1# in arcsec. The position errors from starfinder lists are largely overstatimated!!!
 
-red_techn = 'Original'#!!! Reduced using the low SNR psf from Rainer original scripts
-# red_techn = 'other'#!!!
+# red_techn = 'Original'#!!! Reduced using the low SNR psf from Rainer original scripts
+red_techn = 'other'#!!!
 # =============================================================================
 # Aligment paremeters
 # =============================================================================
@@ -115,7 +115,8 @@ max_loop = 5
 gaia_clipping = 'all'# Clipp the Gaia outlayer all at once
 centered_in = 1
 destination = 1
-sig_cl_H = 3
+sig_cl_H = 3#!!!
+# sig_cl_H = 20 #!!!
 d_fa = 50*u.mas
 align_by = 'Polywarp'#!!!
 # align_by = '2DPoly'#!!!
@@ -126,8 +127,8 @@ f_mode = 'W' # f_mode only useful for 2Dpoly
 # =============================================================================
 # GRID PARAMS
 # =============================================================================
-grid_s = None
-# grid_s = 2# si1ce of the grid cell in arcsec 
+# grid_s = None
+grid_s = 2# si1ce of the grid cell in arcsec 
 grid_Hmin = 12
 grid_Hmax = 18
 isolation_radius = 0.7#arcsec isolation of the grid stars 
@@ -353,16 +354,21 @@ for zone in zones[0+sigu:1+sigu]:
                 
                 cat['sxy'] = np.sqrt(cat['sx']**2 + cat['sy']**2)
                 cat = cat[cat['sxy'] > 0]
-                
-            fig, (ax, ax2) = plt.subplots(1,2, figsize = (12,6))
+# %%
+            
+
+            fig, (ax, ax2) = plt.subplots(1,2, figsize = (10,5))
             ax2.set_title(f'Epoch{epoch} ZP = {ZP: .3f}')
             ax.set_title(f'{zone} {b_name}, {red_techn}')
-            h = ax.hexbin(cat[f'{b_name}'], cat['sxy'], norm = LogNorm())
+            h = ax.hexbin(cat[f'{b_name}'], cat['sxy'], norm = LogNorm(), label = '#stars = %.0f'%(len(cat[f'{b_name}'])))
             cbar = plt.colorbar(h, ax=ax)
             ax.set_ylabel('$\sqrt{\sigma{x}^2 + \sigma{y}^2}$ [arcsec]', fontsize = 12)
             ax.set_xlabel(f'[{b_name}]', fontsize = 12)
-            ax.axhline(e_pos_cat, ls = 'dashed', color = 'red')
+            # ax.axhline(e_pos_cat, ls = 'dashed', color = 'red')
+            ax.legend(loc = 1)
+# %%
             
+
             h2 = ax2.hexbin(cat[f'{b_name}'], cat[f'd{b_name}'], norm = LogNorm(), cmap = 'inferno')
             cbar = plt.colorbar(h2, ax=ax2)
             ax2.set_ylabel(f'[d{b_name}]', fontsize = 12)
@@ -483,8 +489,10 @@ for zone in zones[0+sigu:1+sigu]:
         cat2_match = cat2[idx2_clean]
         
         
-        diff_H = cat1_match[f'{b_name}'] - cat2_match[f'{b_name}']
-        diff_dH = cat1_match[f'd{b_name}'] - cat2_match[f'd{b_name}']
+        diff_H = cat2_match[f'{b_name}'] - cat1_match[f'{b_name}']
+        diff_dH = cat2_match[f'd{b_name}'] - cat1_match[f'd{b_name}']
+        # diff_H = cat1_match[f'{b_name}'] - cat2_match[f'{b_name}']
+        # diff_dH = cat1_match[f'd{b_name}'] - cat2_match[f'd{b_name}']
         
         # fig, ax = plt.subplots(1,figsize = (7,7))
         fig, (ax, ax2) = plt.subplots(1,2,figsize = (14,7))
@@ -511,24 +519,24 @@ for zone in zones[0+sigu:1+sigu]:
         ax2.set_xlabel(f'[{b_name}]', fontsize = 12)
         
         
-        var_m = (abs(diff_H) > 2) & (cat1_match[f'{b_name}'] < 22) 
+        var_m = (abs(diff_H) > 2) & (cat1_match[f'{b_name}'] < 15 ) 
         # stop(454)
         
         
-        # region(cat1_match[var_m], 'ra', 'dec',
-        #         name = f'Var_{zone}_Ep1__Band{b_name}_stars_ad',
-        #         save_in = pruebas,
-        #         wcs = 'fk5',
-        #         color = 'blue',
-        #         marker = 'x',
-        #         note = 'id')
-        # region(cat2_match[var_m], 'ra', 'dec',
-        #         name = f'Var_{zone}_Ep2__Band{b_name}_stars_ad',
-        #         save_in = pruebas,
-        #         wcs = 'fk5',
-        #         color = 'cyan',
-        #         marker = 'x',
-        #         note = 'H')
+        region(cat1_match[var_m], 'ra', 'dec',
+                name = f'Var_{zone}_Ep1__Band{b_name}_stars_ad',
+                save_in = pruebas,
+                wcs = 'fk5',
+                color = 'blue',
+                marker = 'x',
+                note = 'id')
+        region(cat2_match[var_m], 'ra', 'dec',
+                name = f'Var_{zone}_Ep2__Band{b_name}_stars_ad',
+                save_in = pruebas,
+                wcs = 'fk5',
+                color = 'cyan',
+                marker = 'x',
+                note = 'id')
         
         # region(cat1_match[var_m], 'x0', 'y0',
         #         name = f'Var_{zone}_Ep1__Band{b_name}_stars_xy',
@@ -616,8 +624,7 @@ for zone in zones[0+sigu:1+sigu]:
             
             cat2['xp'] = cat2_xyt[:,0]
             cat2['yp'] = cat2_xyt[:,1]
-            
-            
+
             # gns2 = alg_rel(gns2, gns1,'xp', 'yp', align_by,use_grid,max_deg = max_deg, d_m = d_m,f_mode = f_mode,grid_s = grid_s )
             # def alg_loop(gns_A, gns_B,col1, col2, align_by, max_deg, d_m,                        max_loop,  use_grid,grid_s= None, f_mode = None  ) :
             cat2 = alg_loop(cat2, cat1, 'xp', 'yp', align_by, max_deg, d_fa.to(u.arcsec).value, max_loop,sig_cl_H = sig_cl_H_aligment, 

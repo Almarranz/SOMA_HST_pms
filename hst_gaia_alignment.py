@@ -112,7 +112,7 @@ align_loop = 'yes'
 # align_loop = 'no'
 align = 'Polywarp'
 max_deg = 3# If this is <2 it does not enter the alignment loop. 
-max_loop = 3
+max_loop = 10
 # gaia_clipping = 'one_one'# Clipp the Gaia outlayer one by one
 gaia_clipping = 'all'# Clipp the Gaia outlayer all at once
 
@@ -158,7 +158,8 @@ while lopping > 0:
             
         if red_techn == 'Original':
             results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'
-            cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
+            cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}_ori.txt', format = 'ascii')
+            # cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
             pattern = folder + f"{zone}/epoch{epoch}/hst_*f{band}*"
             
             ima_name = os.path.basename(glob(pattern)[0])
@@ -838,8 +839,8 @@ while lopping > 0:
 # =============================================================================
 #     Save the catlogs with the pm
 # =============================================================================
-    # cat1.write(pruebas1 + f'gns1_pmSuper_F1_{field_one}_F2_{field_two}.ecvs',format = 'ascii.ecsv', overwrite = True)
-    # cat2.write(pruebas2 + f'gns2_pmSuper_F1_{field_one}_F2_{field_two}.ecvs',format = 'ascii.ecsv', overwrite = True)
+    cat1.write(pruebas + f'hst_gaia_{zone}_cat1.ecvs',format = 'ascii.ecsv', overwrite = True)
+    cat2.write(pruebas + f'hst_gaia_{zone}_cat2.ecvs',format = 'ascii.ecsv', overwrite = True)
     
     
 

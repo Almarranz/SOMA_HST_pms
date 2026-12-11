@@ -2,10 +2,10 @@ PRO EXTRACTPSF_noAlig, zone, filter, epoch
 
 
 zone = 'G339.88-01.26'
-filter = '128n'
+; filter = '128n'
 epoch = '1'
 ; zone = 'G028.20-00.05'
-; filter = '160w'
+filter = '160w'
 ; epoch = '1'
 
 
@@ -253,7 +253,7 @@ psf_size = 2*maskrad+1
 ;   writefits, path + 'psf_'+filter+'.fits', psf
 ;   writefits, path + 'psf_sigma'+filter+'.fits', psf_noise/total(psf)
   
-  writefits, tmpdir + 'psf_'+filter+'.fits', psf
+  writefits, tmpdir + 'psf_ori'+filter+'.fits', psf
   writefits, tmpdir + 'psf_sigma'+filter+'.fits', psf_noise/total(psf)
   
   print, 'FINITO'
