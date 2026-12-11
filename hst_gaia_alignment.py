@@ -96,8 +96,8 @@ pixSca = 0.12825 #arcsec/pixel
 
 e_pos_cat  = 0.05# in arcsec. The position errors from starfinder lists are largely overstatimated!!!
 
-# red_techn = 'Gaia'
-red_techn = 'Original'
+red_techn = 'Other'
+# red_techn = 'Original'
 # =============================================================================
 # Aligment paremeters
 # =============================================================================
@@ -149,12 +149,16 @@ while lopping > 0:
 
     for epoch in range(1,3):
         
-        if red_techn == 'Gaia':
+        if red_techn == 'Other':
             results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'
-            cat = Table.read(results + f'{zone}_EP{epoch}_f{band}_drz_sci_stars{band}.txt', format = 'ascii')
-            ima = fits.open(folder  + f'{zone}/gaia_alignment/Epoch{epoch}/{zone}_EP{epoch}_f{band}_drz_sci.fits')
-            wcs = WCS(ima[0].header)
-            scale_pix = np.sqrt(ima[0].header['CD1_1']**2 + ima[0].header['CD2_1']**2 )*3600
+            cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
+            # cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
+            pattern = folder + f"{zone}/epoch{epoch}/hst_*f{band}*"
+            
+            ima_name = os.path.basename(glob(pattern)[0])
+            ima = fits.open(glob(pattern)[0] + f'/{ima_name}_drz.fits')
+            wcs = WCS(ima[1].header)
+            scale_pix = np.sqrt(ima[1].header['CD1_1']**2 + ima[1].header['CD2_1']**2 )*3600
             
         if red_techn == 'Original':
             results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'

@@ -69,7 +69,7 @@ band_ls = ['160w']
 # =============================================================================
 # Matching Lists
 # =============================================================================
-matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+matching_lists = 1#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_band = 'Paβ'
 matching_band = 'J'#!!!
 
@@ -127,8 +127,8 @@ f_mode = 'W' # f_mode only useful for 2Dpoly
 # =============================================================================
 # GRID PARAMS
 # =============================================================================
-# grid_s = None
-grid_s = 2# si1ce of the grid cell in arcsec 
+grid_s = None
+# grid_s = 2# si1ce of the grid cell in arcsec 
 grid_Hmin = 12
 grid_Hmax = 18
 isolation_radius = 0.7#arcsec isolation of the grid stars 
