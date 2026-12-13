@@ -70,6 +70,7 @@ band_ls = ['160w']
 # Matching Lists
 # =============================================================================
 matching_lists = 1#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+# matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_band = 'Paβ'
 matching_band = 'J'#!!!
 
@@ -142,8 +143,8 @@ d_pm = 150*u.mas
 # =============================================================================
 # CLUSTERS
 # =============================================================================
-look_for_cluster = 'no'
-# look_for_cluster = 'yes'
+# look_for_cluster = 'no'
+look_for_cluster = 'yes'
 
 # =============================================================================
 # Dictionaries
@@ -372,6 +373,8 @@ for zone in zones[0+sigu:1+sigu]:
             ax.set_xlabel(f'[{b_name}]', fontsize = 12)
             # ax.axhline(e_pos_cat, ls = 'dashed', color = 'red')
             ax.legend(loc = 1)
+            
+            stop(377)
 # %%
             
 
@@ -1020,7 +1023,7 @@ for zone in zones[0+sigu:1+sigu]:
         
         modes = ['pm_xy_color']
         # modes = ['pm_xy']
-        knn = 10
+        knn = 20
         gen_sim = 'kernnel'
         sim_lim ='minimun'
         # sim_lim ='mean'
