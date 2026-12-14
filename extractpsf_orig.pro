@@ -11,14 +11,20 @@ PRO EXTRACTPSF_orig
 ;   .../SOMA_HST_pms_variability/<zone>/epoch<epoch>/hst_*f<filter>*/
 ; and the drizzled image is assumed to be
 ;   <visit_directory>/<visit_directory_name>_drz.fits
+;
+; All products are written to the same folder as those of EXTRACTPSF_GUI_noAlig,
+;   .../sf/results/<zone>/f<filter>/epoch<epoch>/tmp/
+; with the suffix _ori. The PSF is psf_<filter>ep<epoch>_ori.fits
 ; ============================================================
 
 ; zone = 'G028.20-00.05'
 
 ; filters = ['110w', '160w']
 
-zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-filters = ['160w', '110w128n', '164n']
+; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+zones = [ 'G028.20-00.05']
+; filters = ['160w', '110w', '128n', '164n']
+filters = ['160w']
 epochs = ['1', '2']
 
 ; --- Fixed parameters (unchanged from the working version) ---
@@ -89,8 +95,8 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ENDIF
 
        ; create tmp directory if necessary
-       ; (all temporary products are written next to the data, in <visit>/tmp/)
-       tmpdir = path + 'tmp/'
+       ; (same folder as EXTRACTPSF_GUI_noAlig; the names end in _ori)
+       tmpdir = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/' + zone + '/f' + filter + '/epoch' + epoch + '/tmp/'
        IF NOT FILE_TEST(tmpdir, /DIRECTORY) THEN FILE_MKDIR, tmpdir
 
        PRINT, 'EXTRACTPSF_orig: epoch ' + epoch + ' filter f' + filter + ' -- reading ' + imfile
@@ -98,10 +104,16 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        im = readfits(path + nam + '.fits',header,EXT=1) ;careful here! check the extension!
        good = where(FINITE(im),complement=isnan)
        im[isnan] = 0
-       noise = sqrt(im)
-       writefits, path + 'im'+filter+'.fits', im;/COMPRESS
-       writefits, tmpdir + 'im.fits', im;/COMPRESS
-       writefits, tmpdir + 'noise.fits', noise;/COMPRESS
+       ; Poisson noise in e/s (the image is in e/s, so the exposure time is needed).
+       ; Pixels without data, or <= 0, get a huge noise, i.e. ~zero weight: StarFinder weights
+       ; by 1/noise^2 and noise = 0 would become a weight ~1e15 times that of a bright pixel.
+       header0 = headfits(imfile)
+       exp = sxpar(header0,'EXPTIME')
+       noise = sqrt(abs(im*exp))/exp
+       nodata = where(im le 0, n_nodata)
+       if n_nodata gt 0 then noise[nodata] = 1e10
+       writefits, tmpdir + 'im_ori.fits', im;/COMPRESS
+       writefits, tmpdir + 'noise_ori.fits', noise;/COMPRESS
        sz = size(im)
        n1 = sz[1]
        n2 = sz[2]
@@ -111,7 +123,7 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
 ; 1) First estimate of PSF
 ; detect PSF reference sources automatically
 ; ----------------------------
-       threshold = 100. * median(noise[where(noise gt 0)])
+       threshold = 100. * median(sqrt(im[where(im gt 0)])) ; same level as before the noise map was corrected
        background = estimate_background(im,back_box)
        search_objects, im, LOW_SURFACE = background, threshold, $
                        PRE_SMOOTH = 0, MINIF = 1, $ ;THIS WAS CHANGED PRE_SMOOTH AND MINIF. DEFAULTS WERE 1 AND 2.
@@ -135,13 +147,14 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        threshold = 100.0
        PSFMAKER, x_psf, y_psf, x, y, f, im, noise, nrad, FOVMASK = fov_mask, PSF=psf,  BACKGROUND=background, DEBUG = debug, ITER = iter, MINDIST = mindist, NOISE_PSF = psf_sigma, MASKRAD = maskrad, UNWEIGHTED=unweighted, TMPDIR = tmpdir, LOCAL_SKY=local_sky, USE_CENTROID=use_centroid, oversamp = oversamp;, THRESHOLD=threshold
 
-       mmm, psf, skymod, skysigma , skyskew
+       mmm, psf*1e7, skymod, skysigma , skyskew ; scaled up: MMM fails on normalised PSFs (see psfmaker.pro)
+       skymod = skymod/1e7
        psf = psf - skymod
        neg = where(psf lt 0,count)
        if (count gt 0) then  psf[neg] = 0
        psf = circ_mask(psf, maskrad, maskrad, maskrad)
        psf = psf/total(psf)  ; normalization of PSF
-       writefits, tmpdir + 'tmppsf.fits', psf
+       writefits, tmpdir + 'tmppsf_ori.fits', psf
        ;STOP
        ; Run StarFinder and iterate search for PSF reference stars and PSF extraction
        ; --------------------------------------------------------------------------
@@ -159,8 +172,8 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
              SV_SIGMA_R = 0.0085, SV_SIGMA_A= 0.0050, $
              x, y, f, sx, sy, sf, c, STARS = stars, $
              LOGFILE = logfilename, /CUBIC;, /NO_SLANT
-       writefits, tmpdir + 'stars.fits.gz', stars
-       writefits, tmpdir + 'bg.fits.gz', background
+       writefits, tmpdir + 'stars_ori.fits', stars
+       writefits, tmpdir + 'bg_ori.fits', background
 
        IF N_ELEMENTS(f) EQ 0 THEN BEGIN
            PRINT, 'EXTRACTPSF_orig: StarFinder found no sources for f' + filter + ' epoch ' + epoch + '; skipping.'
@@ -240,7 +253,7 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
 ; crowded fields)
 ; -------------------------------------------------------------
        refim = image_model(x_psf,y_psf,f_psf,n1,n2,psf)
-       writefits, tmpdir + 'psfstars.fits.gz', refim
+       writefits, tmpdir + 'psfstars_ori.fits', refim
 
        iter = 1
        oversamp = 1
@@ -256,8 +269,8 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        psf = psf/total(psf)  ; normalization of PSF
 
        ; Final products, one per epoch and filter combination
-       writefits, path + 'psf_f'+filter+'_ep'+epoch+'.fits', psf;/COMPRESS
-       writefits, path + 'psf_sigma_f'+filter+'_ep'+epoch+'.fits', psf_noise/total(psf);/COMPRESS
+       writefits, tmpdir + 'psf_'+filter+'ep'+epoch+'_ori.fits', psf;/COMPRESS
+       writefits, tmpdir + 'psf_sigma_'+filter+'ep'+epoch+'_ori.fits', psf_noise/total(psf);/COMPRESS
 
        print, 'FINITO epoch: ', epoch, ' filter: ', filter
 

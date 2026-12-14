@@ -62,6 +62,10 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
           im_ext0 = readfits(filename,header0,EXT=0)
           exp = sxpar(header0,'EXPTIME')
           noise = sqrt(abs(im*exp))/exp
+          ; Pixels without data, or <= 0, get a huge noise, i.e. ~zero weight, as in the other scripts.
+          ; This only affects the saved noise map: PSF_EXTRACT does not use the noise.
+          nodata = where(im le 0, n_nodata)
+          if n_nodata gt 0 then noise[nodata] = 1e10
           
 
           ; NOTE: for this product WHT is an effective-exposure/weight map, not a

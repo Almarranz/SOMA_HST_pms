@@ -155,7 +155,7 @@ endif
   subtracted_stack = stack
   
   ; set StarFinder parameters
-  estim_bg = 0
+  estim_bg = 1 ; estimate the local background of each reference star (was 0: the sky stayed in the slice)
   rel_thresh = 1
   min_correlation = 0.7
   deblend = 0
@@ -189,6 +189,7 @@ if (iter gt 0) then begin
       slice_noise = noise_stack[*,*,iref]
       submask = masks[*,*,iref]
       ; refit stars and background
+      loc_bg = !NULL ; otherwise StarFinder starts from the background of the previous star
       starfinder, slice, psf, X_BAD=x_bad, Y_BAD = y_bad, $
             BACKGROUND = loc_bg, BACK_BOX = back_box, $
                      threshold, REL_THRESHOLD = rel_thresh, /PRE_SMOOTH, $
@@ -209,9 +210,11 @@ if (iter gt 0) then begin
          secondaries = image_model(thisx[other_stars],thisy[other_stars],thisf[other_stars],boxsize,boxsize,psf,REFERENCE_PIX=[boxhw,boxhw])
           
           
-         slice = slice - secondaries - loc_bg
+         slice = slice - secondaries
        endif                     ;  (other_stars[0] gt -1)
 
+
+      slice = slice - loc_bg
 
                                 ; skip the following section if the
                                 ; reference star has not been
@@ -250,7 +253,11 @@ if (iter gt 0) then begin
      psf_sigma = stack_error(stack, WEIGHTS=psf_weights, MASK=masks)
 
      ; correct background and make circular mask
-     mmm, psf, skymod, skysigma , skyskew
+     ; MMM never clips closer than 1.5 units from the mode (it expects counts). The PSF is
+     ; normalised (values ~1e-3), so it must be scaled up first. Otherwise the star itself
+     ; enters the sky estimate and a constant pedestal stays in the PSF.
+     mmm, psf*1e7, skymod, skysigma , skyskew
+     skymod = skymod/1e7
      psf = psf - skymod
      neg = where(psf lt 0)
      psf[neg] = 0

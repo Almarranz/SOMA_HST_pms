@@ -8,6 +8,10 @@ We have data in four different filters: F110W (J band), F128N (PaB), F160W (H ba
 First, we run *Starfinder* over the "drizzeled" images. (Drizzeled images have been corrected from distortions, cosmic rays etc)
 > The version with the `_noAlig.pro` subfix are for the HST drizzeld imagaes that *ARE NOT ALIGN WITH GAIA*. The works in the same way but they produces star lists with different names.
 
+> **Start IDL in this folder (changed Dec 2026).** `starfinder.pro` here is a copy of the installed *Starfinder* with one fix, and IDL only uses it when it is started in this folder. The installed version can swap the fluxes of two close stars, which gave some bright stars a false change of more than 1 mag between epochs. To check which one is used:
+>
+>     idl -e "resolve_routine, 'starfinder' & print, routine_filepath('starfinder')"
+
 1. `extractpsf_GUI_noAlig.pro` 
     Extract the psf.
 
@@ -26,6 +30,20 @@ First, we run *Starfinder* over the "drizzeled" images. (Drizzeled images have b
 
     > **Noise map (changed Dec 2026, commit `7bfc103`).** The noise map is the Poisson noise `sqrt(im*EXPTIME)/EXPTIME`, in e/s. Pixels with no data (NaN outside the footprint, set to 0) used to get noise = 0, and StarFinder then gives them a weight ~1e15 times larger than any real pixel, which spoils the fit of stars whose fit box touches them. They now get noise = 1e10, i.e. no weight. Star lists made before this change should be regenerated.
 
+### Alternative: Rainer's original scripts (`_ori` lists)
+
+These make the PSF with ``PSFMAKER`` instead of ``PSF_EXTRACT``. Use them instead of steps 1 and 2, or as well as them: the products go to the same folders, with names ending in `_ori`.
+
+    idl -e "extractpsf_orig"
+    idl -e "astrophot_orig"
+
+- They take no arguments. Set `zones`, `filters` and `epochs` at the top of **both** scripts, and run `extractpsf_orig` first.
+- As in step 2, run them for F160W **and** for the band you match it with in step 3.
+- PSF: `sf/results/<zone>/f<band>/epoch<epoch>/tmp/psf_<band>ep<epoch>_ori.fits`
+- Star list: `sf/results/<zone>/f<band>/epoch<epoch>/hst_<zone>_epoch<epoch>_stars_f<band>_ori.txt`
+
+> **PSF and noise map (changed Dec 2026).** The PSF used to keep a constant background, which made the `_ori` magnitudes about 1 mag too bright (measured in F160W for G028.20-00.05). This is fixed in `psfmaker.pro` and `extractpsf_orig.pro`, and pixels with no data are now treated as in step 2. `_ori` lists made before this change should be regenerated. The old PSFs in the data folders are no longer used.
+
 
 ## Astrometry
 
@@ -38,7 +56,9 @@ It store a table with both magnuted calibrated, and xp and yp coordiates proyect
 
     - Input: the `hst_<zone>_epoch<epoch>_stars_f<band>.txt` lists from step 2.
     - Output: `hst_<zone>_epoch<epoch>_HJ.txt` in `sf/results/<zone>/f160w/epoch<epoch>/`, plus the calibrated single-band lists `calib_<zone>_EP<epoch>_f<band>.txt`.
-    - `red_ori = 0` uses the lists from step 2. `red_ori = 1` uses the `_ori` lists made with Rainer's original scripts (low-SNR PSF), and adds `_ori` to the output names.
+    - `red_techn` chooses the star lists (it replaces `red_ori`). Use the same value here and in step 5:
+        - `'other'`: the lists from step 2.
+        - `'Original'`: the `_ori` lists from Rainer's original scripts. The output names also end in `_ori`.
     - **H–J match (changed Dec 2026).** The match is one-to-one: an H and a J star are paired only if each is the other's nearest neighbour within `max_sep` = 80 mas. Before, one J star could be assigned to two H stars.
 
 4. `hst_gaia_alignment.py`
@@ -48,21 +68,32 @@ It store a table with both magnuted calibrated, and xp and yp coordiates proyect
 
 5. `hst_relative_alignment.py`. This calculate the relative proper motions (using one of the epochs as reference frame). Also calculates the ZP with ``from hst_irZP import get_vegazp``
 
-    - Set `matching_lists = 1` and `red_techn = 'other'` to read the H–J lists from step 3 (`hst_<zone>_epoch<epoch>_HJ.txt`). Use `red_techn = 'Original'` for the `_ori` lists. `matching_band` sets the second band (`'J'` by default, or `'Paβ'`).
-    - With `matching_lists = 0` the script reads `hst_ep<epoch>_f<band>_drz_stars160w.txt`, an older naming of the StarFinder lists, **not** the output of step 2.
+    - `red_techn` chooses the star lists, as in step 3, and `matching_lists` chooses between the single-band and the matched ones:
+
+        | | `red_techn = 'other'` | `red_techn = 'Original'` |
+        |---|---|---|
+        | `matching_lists = 0` (single band) | `hst_<zone>_epoch<epoch>_stars_f<band>.txt` | `hst_<zone>_epoch<epoch>_stars_f<band>_ori.txt` |
+        | `matching_lists = 1` (from step 3) | `hst_<zone>_epoch<epoch>_HJ.txt` | `hst_<zone>_epoch<epoch>_HJ_ori.txt` |
+
+    - `matching_band` sets the second band (`'J'` by default, or `'Paβ'`). The script prints the name of each list it reads.
+    - Output: `pm_<zone>_<band>_posEpo1.txt` in `sf/results/<zone>/f<band>/`, ending in `_ori.txt` with `'Original'`.
     - **Epoch matching (changed Dec 2026).** Before the alignment, the two epochs are matched like this:
         1. The full lists are used, before the `J < 99` cut, so a star without a J counterpart cannot drop out and let a faint neighbour take its place.
         2. The median offset between the two epochs' coordinates is measured and removed (about +4 mas in RA and −48 mas in Dec for G028.20-00.05).
         3. Only pairs that are each other's nearest neighbour within `max_sep` = 50 mas are kept.
         4. The `J < 99` and position-error cuts are then applied to the pairs.
 
-      The script prints the offset and the number of pairs. Before this change, some bright stars were paired with a faint neighbour, which showed up as huge magnitude differences between the epochs. Stars that still change by more than 1 mag in H and also change in J are probably real variables.
+      The script prints the offset and the number of pairs. Before this change, some bright stars were paired with a faint neighbour. Together with the flux swaps in *Starfinder* (see Photometry), this gave huge magnitude differences between the epochs. Stars that still change by more than 1 mag in H and also change in J are probably real variables.
 
 ## Re-running lists made before the Dec 2026 fixes
 
-1. `astrophot_noAlig.pro` for F160W and F110W, both epochs (new noise map).
-2. `hst_filter_matching.py` with `red_ori = 0` (overwrites the `_HJ.txt` and `calib_` files).
+Restart IDL in this folder first. All star lists made before the `starfinder.pro` fix need this, including the ones already made with the new noise map.
+
+1. `astrophot_noAlig.pro` for F160W and F110W, both epochs. The PSFs from `extractpsf_GUI_noAlig.pro` can be kept.
+2. `hst_filter_matching.py` with `red_techn = 'other'` (overwrites the `_HJ.txt` and `calib_` files).
 3. `hst_relative_alignment.py` with `matching_lists = 1` and `red_techn = 'other'`.
+
+For the `_ori` lists, run `extractpsf_orig.pro` and then `astrophot_orig.pro` in step 1 (these PSFs must be made again), and set `red_techn = 'Original'` in steps 2 and 3.
 
 
 ## Completenss

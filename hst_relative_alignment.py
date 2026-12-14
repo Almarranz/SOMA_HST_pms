@@ -69,7 +69,7 @@ band_ls = ['160w']
 # =============================================================================
 # Matching Lists
 # =============================================================================
-matching_lists = 1#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_band = 'Paβ'
 matching_band = 'J'#!!!
@@ -95,8 +95,14 @@ pixSca = 0.12825 #arcsec/pixel
 
 e_pos_cat  = 1# in arcsec. The position errors from starfinder lists are largely overstatimated!!!
 
-# red_techn = 'Original'#!!! Reduced using the low SNR psf from Rainer original scripts
-red_techn = 'other'#!!!
+# Which star lists to use (use the same value in hst_filter_matching.py):
+#   'other'    -> extractpsf_GUI_noAlig.pro + astrophot_noAlig.pro (names without suffix)
+#   'Original' -> extractpsf_orig.pro + astrophot_orig.pro, Rainer's original scripts (names ending in _ori)
+red_techn = 'Original'#!!!
+# red_techn = 'other'#!!!
+if red_techn not in ('other', 'Original'):
+    raise ValueError(f"red_techn must be 'other' or 'Original', not '{red_techn}'")
+ori = '_ori' if red_techn == 'Original' else ''# suffix of the files
 # =============================================================================
 # Aligment paremeters
 # =============================================================================
@@ -203,38 +209,21 @@ for zone in zones[0+sigu:1+sigu]:
         for epoch in range(1,3):
             results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'
 
-            if red_techn == 'Original':
-                if not matching_lists:
-                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}_ori.txt', format = 'ascii')
-                    
-                    # hst_ep2_f160w_drz_stars160w
-                    # cat = Table.read(results + f'hst_ep{epoch}_f{band}_drz_stars160w_ori.txt', format = 'ascii')
-                    cat['id'] = np.arange(1,len(cat)+1)
-                if matching_lists:
-                    # cat = Table.read(results + f'hst_{zone}_epoch{epoch}_HJ.txt', format = 'ascii')
-                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_H{matching_band}_ori.txt', format = 'ascii')
-                    cat['ra'].unit = 'deg'
-                    cat['dec'].unit = 'deg'
-                    cat['row_full'] = np.arange(len(cat))# row in the full list, used by the epoch match
-                    cat_full_dic[f'cat{epoch}'] = cat
-                    mask_hj = cat[f'{matching_band}'] < 99
-                    cat = cat[mask_hj]
-            else:
-                if not matching_lists:
-                    # cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
-                    
-                    # hst_ep2_f160w_drz_stars160w
-                    cat = Table.read(results + f'hst_ep{epoch}_f{band}_drz_stars160w.txt', format = 'ascii')
-                    cat['id'] = np.arange(1,len(cat)+1)
-                if matching_lists:
-                    # cat = Table.read(results + f'hst_{zone}_epoch{epoch}_HJ.txt', format = 'ascii')
-                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_H{matching_band}.txt', format = 'ascii')
-                    cat['ra'].unit = 'deg'
-                    cat['dec'].unit = 'deg'
-                    cat['row_full'] = np.arange(len(cat))# row in the full list, used by the epoch match
-                    cat_full_dic[f'cat{epoch}'] = cat
-                    mask_hj = cat[f'{matching_band}'] < 99
-                    cat = cat[mask_hj]
+            # red_techn chooses the reduction: ori = '_ori' ('Original') or '' ('other')
+            if not matching_lists:# single-band StarFinder list
+                cat_file = results + f'hst_{zone}_epoch{epoch}_stars_f{band}{ori}.txt'
+                cat = Table.read(cat_file, format = 'ascii')
+                cat['id'] = np.arange(1,len(cat)+1)
+            if matching_lists:# list matched with a second band in hst_filter_matching.py
+                cat_file = results + f'hst_{zone}_epoch{epoch}_H{matching_band}{ori}.txt'
+                cat = Table.read(cat_file, format = 'ascii')
+                cat['ra'].unit = 'deg'
+                cat['dec'].unit = 'deg'
+                cat['row_full'] = np.arange(len(cat))# row in the full list, used by the epoch match
+                cat_full_dic[f'cat{epoch}'] = cat
+                mask_hj = cat[f'{matching_band}'] < 99
+                cat = cat[mask_hj]
+            print(f'Epoch {epoch} list ({red_techn}): {cat_file}')
                     
             pattern = folder + f"{zone}/epoch{epoch}/hst_*f{band}*"
                 

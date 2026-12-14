@@ -10,8 +10,12 @@ PRO ASTROPHOT_orig
 ;   .../SOMA_HST_pms_variability/<zone>/epoch<epoch>/hst_*f<filter>*/
 ; The drizzled image is <visit>/<visit>_drz.fits (SCI = extension 1)
 ; and the PSF is read from
-;   <visit>/psf_f<filter>_ep<epoch>.fits
+;   .../sf/results/<zone>/f<filter>/epoch<epoch>/tmp/psf_<filter>ep<epoch>_ori.fits
 ; as written by EXTRACTPSF_orig.
+;
+; The products go to the same folders as those of ASTROPHOT_noAlig, with the suffix _ori:
+;   star list: .../epoch<epoch>/hst_<zone>_epoch<epoch>_stars_f<filter>_ori.txt
+;   images   : .../epoch<epoch>/tmp/
 ;
 ; The point-source map is built with the extracted PSF
 ; (not with a Gaussian model), and no FITS file is compressed.
@@ -23,8 +27,10 @@ PRO ASTROPHOT_orig
 ; filters = ['160w', '110w']
 ; ; filters = ['160w']
 
-zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-filters = ['160w', '110w128n', '164n']
+; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+zones = [ 'G028.20-00.05']
+; filters = ['160w', '110w', '128n', '164n']
+filters = ['160w']
 epochs = ['1', '2']
 
 ; Settings for StarFinder you are most likely to 
@@ -72,7 +78,8 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ; --- Resolve the visit directory, the image, and the PSF ---
        base = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability/' + zone + '/epoch' + epoch + '/'
        dirs = FILE_SEARCH(base + 'hst_*f' + filter + '*', /TEST_DIRECTORY, COUNT = ndir)
-       results = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/' + zone + '/F' + filter + '/epoch' + epoch + '/'
+       results = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/' + zone + '/f' + filter + '/epoch' + epoch + '/'
+       tmpdir = results + 'tmp/'
        IF ndir EQ 0 THEN BEGIN
            PRINT, 'ASTROPHOT_orig: no directory found for filter f' + filter + ' epoch ' + epoch
            PRINT, 'ASTROPHOT_orig: pattern was ' + base + 'hst_*f' + filter + '*'
@@ -87,7 +94,7 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        path = dirs[0] + '/'
        visit = FILE_BASENAME(dirs[0])
        imfile = path + visit + '_drz.fits'
-       psffile = path + 'psf_f' + filter + '_ep' + epoch + '.fits'
+       psffile = tmpdir + 'psf_' + filter + 'ep' + epoch + '_ori.fits'
 
        IF NOT FILE_TEST(imfile) THEN BEGIN
            PRINT, 'ASTROPHOT_orig: file not found: ' + imfile
@@ -101,7 +108,6 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ENDIF
 
        ; create tmp directory if necessary
-       tmpdir = path + 'tmp/'
        IF NOT FILE_TEST(tmpdir, /DIRECTORY) THEN FILE_MKDIR, tmpdir
 
        PRINT, 'ASTROPHOT_orig: epoch ' + epoch + ' filter f' + filter + ' -- image: ' + imfile
@@ -121,7 +127,8 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ; "Illegal subscript range: BACKGROUND" inside StarFinder
        ; (starfinder.pro, line 1133) for epoch 2.
        ; Use the exposure-corrected Poisson noise (same scheme as
-       ; EXTRACTPSF_GUI_noAlig) and floor it to a positive value.
+       ; EXTRACTPSF_GUI_noAlig). Pixels without data get a huge noise, i.e. ~zero weight
+       ; and no detections. (With the median noise they counted as real measurements of 0.)
        im_ext0 = readfits(imfile, header0, EXT=0)
        exp = sxpar(header0, 'EXPTIME')
        IF (N_ELEMENTS(exp) EQ 1) AND (exp GT 0) THEN BEGIN
@@ -131,10 +138,10 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ENDELSE
        zero = where(noise LE 0.0, nzero)
        IF nzero GT 0 THEN BEGIN
-           noise[zero] = median(noise[where(noise GT 0)])
+           noise[zero] = 1e10
        ENDIF
-       writefits, tmpdir + 'im.fits', im
-       writefits, tmpdir + 'noise.fits', noise
+       writefits, tmpdir + 'im_ori.fits', im
+       writefits, tmpdir + 'noise_ori.fits', noise
        sz = size(im)
        n1 = sz[1]
        n2 = sz[2]
@@ -170,11 +177,11 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
        ; --- Output base name for this epoch and filter ---
        basenam = 'hst_' + zone + '_epoch' + epoch
 
-       writefits, results + basenam + '_stars_f'+filter+'_ori.fits', stars, header
-       writefits, results + basenam + '_bg_f'+filter+'._ori.fits', background, header
-       writefits, results + basenam + '_resid_f'+filter+'_ori.fits', im-stars-background, header
+       writefits, tmpdir + visit + '_drz_stars'+filter+'_ori.fits', stars, header
+       writefits, tmpdir + visit + '_drz_bg'+filter+'_ori.fits', background, header
+       writefits, tmpdir + visit + '_drz_resid'+filter+'_ori.fits', im-stars-background, header
        subtracted = im-stars
-       writefits, results + basenam + '_subtracted_f'+filter+'_ori.fits', subtracted, header
+       writefits, tmpdir + visit + '_drz_subtracted'+filter+'_ori.fits', subtracted, header
 
        ; save list
        listfile = results + basenam + '_stars_f'+filter+'_ori.txt'

@@ -63,8 +63,14 @@ zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-0
 # zones = [ 'IRAS16562-3959']
 # zones = ['G028.20-00.05']
 
-# red_ori = 1# Original scripts from Raines, with the low SNR psf
-red_ori = 0
+# Which star lists to use (use the same value in hst_relative_alignment.py):
+#   'other'    -> extractpsf_GUI_noAlig.pro + astrophot_noAlig.pro (names without suffix)
+#   'Original' -> extractpsf_orig.pro + astrophot_orig.pro, Rainer's original scripts (names ending in _ori)
+red_techn = 'other'#!!!
+# red_techn = 'Original'#!!!
+if red_techn not in ('other', 'Original'):
+    raise ValueError(f"red_techn must be 'other' or 'Original', not '{red_techn}'")
+ori = '_ori' if red_techn == 'Original' else ''# suffix of the files
 
 for data_set in range(1,2): 
     
@@ -186,10 +192,7 @@ for data_set in range(1,2):
                 
                 results = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band}/epoch{epoch}/'
                             
-                if red_ori:
-                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}_ori.txt', format = 'ascii')
-                else: 
-                    cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}.txt', format = 'ascii')
+                cat = Table.read(results + f'hst_{zone}_epoch{epoch}_stars_f{band}{ori}.txt', format = 'ascii')
                 cat['id'] = np.arange(1,len(cat)+1)
             
                 pattern = folder + f"{zone}/epoch{epoch}/hst_*f{band}*"
@@ -234,11 +237,7 @@ for data_set in range(1,2):
                 # cat = cat[cat['sxy'] > 0]
                 # cat = cat[(cat['sxy'] > 0)&(cat['sxy'] < 20)]
                 
-                if red_ori:
-                    cat.write(results + f'calib_{zone}_EP{epoch}_f{band}_ori.txt', format = 'ascii', overwrite = True )
-
-                else:
-                    cat.write(results + f'calib_{zone}_EP{epoch}_f{band}.txt', format = 'ascii', overwrite = True )
+                cat.write(results + f'calib_{zone}_EP{epoch}_f{band}{ori}.txt', format = 'ascii', overwrite = True )
     
                 
                 
@@ -346,10 +345,7 @@ for data_set in range(1,2):
             print("Rotation: %.3f arcsec"%(p.rotation * 180.0/np.pi*3600)) 
             
             comb_f = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/f{band_ls[0]}/epoch{epoch}/'
-            if red_ori:
-                cat1.write(comb_f + f'hst_{zone}_epoch{epoch}_{names_ls[0]}{names_ls[1]}_ori.txt', format = 'ascii', overwrite = True)
-            else:
-                cat1.write(comb_f + f'hst_{zone}_epoch{epoch}_{names_ls[0]}{names_ls[1]}.txt', format = 'ascii', overwrite = True)
+            cat1.write(comb_f + f'hst_{zone}_epoch{epoch}_{names_ls[0]}{names_ls[1]}{ori}.txt', format = 'ascii', overwrite = True)
     # %%
     
    

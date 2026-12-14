@@ -63,8 +63,10 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
               ; each pixel by 1/noise^2 and turns noise = 0 into a weight ~1e15 times that of the
               ; brightest pixel (fitstars.pro, fs_weights), so these pixels dominate any fit box
               ; that touches them (wrong fluxes for stars near the footprint edges).
-              ; Give them a huge noise instead, i.e. ~zero weight. The drz image is not
-              ; sky-subtracted, so real pixels never get close to noise = 0.
+              ; Give them a huge noise instead, i.e. ~zero weight.
+              ; NOTE: real pixels close to 0 still get a small noise (large weight). They are few
+              ; in F160W/F110W but thousands in F128N/F164N, where the sky is faint. Adding the
+              ; read noise to this map would solve that.
               nodata = where(noise le 0, n_nodata)
               if n_nodata gt 0 then noise[nodata] = 1e10
             ;   noise = READFITS(path + nam + '.fits',header, EXT=2)
