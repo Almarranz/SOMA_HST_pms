@@ -63,7 +63,7 @@ if imf_use == 'toph':
     powers = np.array([-1.3, -1.3, -1.3])
     my_imf = imf.IMF_broken_powerlaw(massLimits, powers, imf_multi)
 # ------------------------------------------------------------------
-# Step 3: Cluster of 1000 Msun
+# Step 3: Cluster of "mass" Msun
 # ------------------------------------------------------------------
 mass = 50.0
 

@@ -27,11 +27,15 @@ PRO ASTROPHOT_orig
 ; filters = ['160w', '110w']
 ; ; filters = ['160w']
 
-; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-zones = [ 'G028.20-00.05']
-; filters = ['160w', '110w', '128n', '164n']
-filters = ['160w']
+zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+filters = ['160w', '110w', '128n', '164n']
 epochs = ['1', '2']
+
+
+; zones = [ 'G028.20-00.05']
+
+; filters = ['160w']
+; filters = ['110w']
 
 ; Settings for StarFinder you are most likely to 
 ; want to play with
@@ -54,7 +58,7 @@ posbg = 1
 ; for small values (~0.7) you will pick up spurious sources in the
 ; regionwhere the diffuse emission is high
 ; With 0.9 you still pick up sources in the region of diffuse emission
-min_correlation = 0.9
+min_correlation = 0.95
 
 ; General settings for StarFinder
 ; --------------------------

@@ -9,13 +9,13 @@ PRO ASTROPHOT_noAlig, zone, filter, epoch
 ; epoch = '2'
 epochs = ['1', '2']
 ; epochs = ['1']
-filters = ['160w', '110w', '128n', '164n']
+; filters = ['160w', '110w', '128n', '164n']
 ; filters = ['128n', '164n']
 ; filters = ['160w']
-; filters = ['110w']
+filters = ['160w','110w']
 
-zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-; zones = ['G028.20-00.05']
+; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+zones = ['IRAS16562-3959']
 
 
 FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
@@ -165,7 +165,8 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
               y=float(y)
               f=float(f)
               dat = ptr_new({X_size: 10, Y_size: 10, Sigma_x: 1.0, Sigma_y: 1.0, Angle: 0.0})
-              im = image_model(x,y,f,n1,n2,'gaussian', dat)
+;               im = image_model(x,y,f,n1,n2,'gaussian', dat)
+              im = image_model(x, y, f, n1, n2, psf)
             ;   writefits, path + STRMID(nam,3,100) + '_map'+filter+'.fits', im, /COMPRESS
               writefits, tmpdir +  'hst_' + zone + '_epoch' + epoch +'_map'+filter+'.fits', im 
             

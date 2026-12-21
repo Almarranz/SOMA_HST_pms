@@ -21,11 +21,16 @@ PRO EXTRACTPSF_orig
 
 ; filters = ['110w', '160w']
 
-; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-zones = [ 'G028.20-00.05']
-; filters = ['160w', '110w', '128n', '164n']
-filters = ['160w']
+zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+filters = ['160w', '110w', '128n', '164n']
+
 epochs = ['1', '2']
+
+; zones = [ 'G028.20-00.05']
+; epochs = ['1', '2']
+; filters = ['160w']
+; filters = ['110w']
+
 
 ; --- Fixed parameters (unchanged from the working version) ---
 
@@ -66,6 +71,7 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
     filter = filters[flt]
 
     FOR i = 0, N_ELEMENTS(epochs)-1 DO BEGIN
+       background = !NULL
        epoch = epochs[i]
 
        ; --- Resolve the visit directory and the drizzled image ---

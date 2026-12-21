@@ -61,16 +61,23 @@ folder = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability
 # results = ''
 # zone = 'G032.03+00.05'
 # zone = 'G028.20-00.05'
-zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G339.88-01.26', 'G35.2-0.74N','IRAS07299-1651', 'IRAS16562-3959']
-# all_zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G339.88-01.26', 'G35.2-0.74N','IRAS07299-1651', 'IRAS16562-3959']
+# zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G339.88-01.26', 'G35.2-0.74N','IRAS07299-1651', 'IRAS16562-3959']
+
+# =============================================================================
+# Carmen cadicates, only the first one she consider serius
+# =============================================================================
+zones = [  'G35.2-0.74N']
+# zones = [ 'G339.88-01.26']
+# zones = [ 'AFGL5180']
+# zones = [ 'IRAS07299-1651']
 
 band_ls = ['160w']
 
 # =============================================================================
 # Matching Lists
 # =============================================================================
-matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
-# matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+matching_lists = 1#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+# matching_lists = 0#!!! 1If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_band = 'Paβ'
 matching_band = 'J'#!!!
 
@@ -93,13 +100,13 @@ dataR = 4
 pixSca = 0.12825 #arcsec/pixel
 # pixSca = 0.00001 #arcsec/pixel#
 
-e_pos_cat  = 1# in arcsec. The position errors from starfinder lists are largely overstatimated!!!
+e_pos_cat  = 10# in arcsec. The position errors from starfinder lists are largely overstatimated!!!
 
 # Which star lists to use (use the same value in hst_filter_matching.py):
 #   'other'    -> extractpsf_GUI_noAlig.pro + astrophot_noAlig.pro (names without suffix)
 #   'Original' -> extractpsf_orig.pro + astrophot_orig.pro, Rainer's original scripts (names ending in _ori)
-red_techn = 'Original'#!!!
-# red_techn = 'other'#!!!
+# red_techn = 'Original'#!!!
+red_techn = 'other'#!!!
 if red_techn not in ('other', 'Original'):
     raise ValueError(f"red_techn must be 'other' or 'Original', not '{red_techn}'")
 ori = '_ori' if red_techn == 'Original' else ''# suffix of the files
@@ -169,8 +176,8 @@ lopping = 1
 wloop_counter = 0
 # ZP = 25 # INVENTED
 sigu = 1#!!!
-for zone in zones[0+sigu:1+sigu]:
-# for msi, zone in enumerate(zones):
+# for zone in zones[0+sigu:1+sigu]:
+for msi, zone in enumerate(zones):
     
     mainstars = Table.read('/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability/MainStarsReg/main_stars.txt', format = 'ascii')
     # mstar = mainstars[sigu]
@@ -363,8 +370,8 @@ for zone in zones[0+sigu:1+sigu]:
             # ax.axhline(e_pos_cat, ls = 'dashed', color = 'red')
             ax.legend(loc = 1)
             
-            stop(377)
-# %%
+#             stop(377)
+# # %%
             
 
             h2 = ax2.hexbin(cat[f'{b_name}'], cat[f'd{b_name}'], norm = LogNorm(), cmap = 'inferno')
@@ -390,11 +397,11 @@ for zone in zones[0+sigu:1+sigu]:
         cat2 = cat_dic['cat2'] 
         
         
-        twomass = Table.read(pruebas + f'{zone}_2MASS.csv')
+        # twomass = Table.read(pruebas + f'{zone}_2MASS.csv')
         
-        fig, ax = plt.subplots(1,1)
-        ax.scatter(cat1['ra'], cat1['dec'],)
-        ax.scatter(twomass['ra'], twomass['dec'],)
+        # fig, ax = plt.subplots(1,1)
+        # ax.scatter(cat1['ra'], cat1['dec'],)
+        # ax.scatter(twomass['ra'], twomass['dec'],)
         
         
 # %%
@@ -414,7 +421,7 @@ for zone in zones[0+sigu:1+sigu]:
             idx, d2d, _ = c1.match_to_catalog_sky(c2)
             
             sep = d2d.arcsec
-            max_sep = 0.5      # arcsec; 2MASS astrometry is good to ~0.1-0.2"
+            max_sep = 0.2      # arcsec; 2MASS astrometry is good to ~0.1-0.2"
             
             matched = sep <= max_sep
             
@@ -544,7 +551,7 @@ for zone in zones[0+sigu:1+sigu]:
         ax2.set_xlabel(f'[{b_name}]', fontsize = 12)
         
         
-        var_m = (abs(diff_H) > 2) & (cat1_match[f'{b_name}'] < 15 ) 
+        var_m = (abs(diff_H) > 0.3) & (cat1_match[f'{b_name}'] < 18 ) 
         # stop(454)
         
         
@@ -562,7 +569,7 @@ for zone in zones[0+sigu:1+sigu]:
                 color = 'cyan',
                 marker = 'x',
                 note = 'id')
-        
+        # stop(565)
         # region(cat1_match[var_m], 'x0', 'y0',
         #         name = f'Var_{zone}_Ep1__Band{b_name}_stars_xy',
         #         save_in = pruebas,
@@ -1008,11 +1015,14 @@ for zone in zones[0+sigu:1+sigu]:
         
     if look_for_cluster == 'yes':
         
-       
-        
-        modes = ['pm_xy_color']
         # modes = ['pm_xy']
-        knn = 20
+        modes = ['pm_xy_color']
+        
+        if matching_lists == 0: 
+            modes = ['pm_xy']
+            matching_band = 'H'
+        
+        knn = 10
         gen_sim = 'kernnel'
         sim_lim ='minimun'
         # sim_lim ='mean'
@@ -1022,7 +1032,7 @@ for zone in zones[0+sigu:1+sigu]:
                                      'ra', 'dec',
                                      modes[0],
                                      f'{matching_band}','H',
-                                     knn,gen_sim,sim_lim, save_reg = tmp1)
+                                     knn,gen_sim,sim_lim, save_reg = tmp1, plotting = 1)
     
 # %%
         

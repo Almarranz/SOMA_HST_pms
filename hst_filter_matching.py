@@ -59,15 +59,18 @@ folder = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability
 # results = ''
 # zone = 'G032.03+00.05'
 # zone = 'G028.20-00.05'
-zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-# zones = [ 'IRAS16562-3959']
-# zones = ['G028.20-00.05']
+# zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
+zones = [  'G35.2-0.74N']
+# zones = [ 'G339.88-01.26']
+# zones = [ 'AFGL5180']
+# zones = [ 'IRAS07299-1651']
+
 
 # Which star lists to use (use the same value in hst_relative_alignment.py):
 #   'other'    -> extractpsf_GUI_noAlig.pro + astrophot_noAlig.pro (names without suffix)
 #   'Original' -> extractpsf_orig.pro + astrophot_orig.pro, Rainer's original scripts (names ending in _ori)
-red_techn = 'other'#!!!
-# red_techn = 'Original'#!!!
+# red_techn = 'other'#!!!
+red_techn = 'Original'#!!!
 if red_techn not in ('other', 'Original'):
     raise ValueError(f"red_techn must be 'other' or 'Original', not '{red_techn}'")
 ori = '_ori' if red_techn == 'Original' else ''# suffix of the files
@@ -104,7 +107,7 @@ for data_set in range(1,2):
     # =============================================================================
     # Aligment paremeters
     # =============================================================================
-    max_sep = 80*u.mas
+    max_sep = 100*u.mas
     
     
     # transf = 'polynomial'
