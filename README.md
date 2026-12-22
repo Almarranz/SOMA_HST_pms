@@ -30,6 +30,18 @@ First, we run *Starfinder* over the "drizzeled" images. (Drizzeled images have b
 
     > **Noise map (changed Dec 2026, commit `7bfc103`).** The noise map is the Poisson noise `sqrt(im*EXPTIME)/EXPTIME`, in e/s. Pixels with no data (NaN outside the footprint, set to 0) used to get noise = 0, and StarFinder then gives them a weight ~1e15 times larger than any real pixel, which spoils the fit of stars whose fit box touches them. They now get noise = 1e10, i.e. no weight. Star lists made before this change should be regenerated.
 
+### Defining "high emission"
+
+`astrophot_noAlig.pro` already saves the StarFinder background as `..._bg160w.fits` in each `tmp` folder. For each field:
+
+1. Take the F160W background map from the 0.9 run and ignore pixels outside the footprint.
+2. Measure the typical sky level and its scatter: `med = median(bg)` and `sig = 1.4826 × median(|bg − med|)`.
+3. Call a pixel "high emission" if `bg > med + k × sig`. Start with `k = 5`.
+4. Choose `k` from the data: plot the fraction of sources with `c` between 0.9 and 0.95 against the local background. Put the cut where that fraction starts to rise clearly, then check that the mask covers the nebula.
+5. Combine the masks of both epochs into one, and apply it by RA/Dec to both epochs and to H and J.
+
+If nebula fills most of a field, the median is too high. In that case, measure `med` and `sig` in a clean part of the image. Use the same rule for all seven fields and give it in the paper.
+
 ### Alternative: Rainer's original scripts (`_ori` lists)
 
 These make the PSF with ``PSFMAKER`` instead of ``PSF_EXTRACT``. Use them instead of steps 1 and 2, or as well as them: the products go to the same folders, with names ending in `_ori`.
