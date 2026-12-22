@@ -150,10 +150,10 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             
             ;   openw, outp, results + STRMID(nam,0,100) + '_stars'+filter+'.txt', /get_lun
               openw, outp, results + 'hst_' + zone + '_epoch' + epoch + '_stars_f'+filter+'.txt', /get_lun
-              printf, outp, 'x y f sx sy sf'
+              printf, outp, 'x y f sx sy sf c'
               for s = 0, nstars-1 do begin
                xi = round(x[s]) & yi = round(y[s])
-               printf, outp, format='(6f13.3)', x[s], y[s], f[s], sx[s], sy[s], sf[s]
+               printf, outp, format='(7f13.3)', x[s], y[s], f[s], sx[s], sy[s], sf[s], c[s]
               endfor
               free_lun, outp
             
