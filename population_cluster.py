@@ -328,6 +328,8 @@ def run_injection(sigma_pm, sigma_pos, rng):
     for c in ['f', 'sf', 'dH', 'dJ', 'sxy', 'dpm_x', 'dpm_y',
               'xp', 'yp', 'sx', 'sy']:
         fake[c] = cat[c][donors]
+    if 'c' in cat.colnames:
+        fake['c'] = cat['c'][donors]
     fake = fake[list(cat.colnames)]
 
     # STEP 6: Assemble with the ground-truth flag
