@@ -69,8 +69,8 @@ zones = [  'G35.2-0.74N']
 # Which star lists to use (use the same value in hst_relative_alignment.py):
 #   'other'    -> extractpsf_GUI_noAlig.pro + astrophot_noAlig.pro (names without suffix)
 #   'Original' -> extractpsf_orig.pro + astrophot_orig.pro, Rainer's original scripts (names ending in _ori)
-# red_techn = 'other'#!!!
-red_techn = 'Original'#!!!
+red_techn = 'other'#!!!
+# red_techn = 'Original'#!!!
 if red_techn not in ('other', 'Original'):
     raise ValueError(f"red_techn must be 'other' or 'Original', not '{red_techn}'")
 ori = '_ori' if red_techn == 'Original' else ''# suffix of the files
@@ -124,34 +124,13 @@ for data_set in range(1,2):
     centered_in = 1
     destination = 1
     sig_cl_H = 30
-    d_fa = 50*u.mas
+
     align_by = 'Polywarp'#!!!
     # align_by = '2DPoly'#!!!
     f_mode = 'W' # f_mode only useful for 2Dpoly
     # f_mode = 'WnC'
     # f_mode = 'NW'
     # f_mode = 'NWnC'
-    # =============================================================================
-    # GRID PARAMS
-    # =============================================================================
-    grid_s = None
-    # grid_s = 2# si1ce of the grid cell in arcsec 
-    grid_Hmin = 12
-    grid_Hmax = 18
-    isolation_radius = 0.7#arcsec isolation of the grid stars 
-    # =============================================================================
-    # Proper motions param
-    # ===========================================================================
-    max_dis_pm = 0.150#in arcsec
-    sig_H = 3# discrd pm for stars with delta H over sig_H
-    e_pm_cat = 20# im mas/yr
-    d_pm = 150*u.mas
-    # =============================================================================
-    # CLUSTERS
-    # =============================================================================
-    look_for_cluster = 'no'
-    # look_for_cluster = 'yes'
-    
     
     # center = SkyCoord(ra = 282.41000248, dec = -0.78212655, unit = 'degree', frame = 'icrs')
     
@@ -318,6 +297,15 @@ for data_set in range(1,2):
             unicos = unique(cat1_m, keep = 'first')
             print(len(cat1_m),len(unicos))
             print(40*'+')
+            # idx, d2d, _ = crd1.match_to_catalog_sky(crd2, nthneighbor=1)
+            # match_mask = d2d < max_sep
+            # cat1_m = cat1[match_mask]
+            # cat2_m = cat2[idx[match_mask]]
+            # print(40*'+')
+            # unicos = unique(cat1_m, keep = 'first')
+            # print(len(cat1_m),len(unicos))
+            # print(40*'+')
+
             cat1[f'{names_ls[1]}'][match_mask] = cat2[idx[match_mask]][f'{names_ls[1]}']
             cat1[f'd{names_ls[1]}'][match_mask] = cat2[idx[match_mask]][f'd{names_ls[1]}']
             
