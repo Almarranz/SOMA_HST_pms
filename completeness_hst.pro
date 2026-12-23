@@ -102,9 +102,12 @@ good = where(FINITE(im),complement=isnan)
 im[isnan] = 0
 ; noise = sqrt(im)
 noise = sqrt(abs(im*exp))/exp
+; Pixels without data: huge noise, i.e. ~zero weight. Same as in astrophot_noAlig.pro (see note there)
+nodata = where(noise le 0, n_nodata)
+if n_nodata gt 0 then noise[nodata] = 1e10
 ;
 ;LECTURA PSF 
-psf = readfits(tmpdir + 'psf_gui_'+filter+'.fits')
+psf = readfits(tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits') ; same PSF as in astrophot_noAlig.pro
 
 
 
@@ -231,7 +234,7 @@ psf = readfits(tmpdir + 'psf_gui_'+filter+'.fits')
    back_box = 20
    min_correlation = 0.9 ; El original era 0.7
    correl_mag = 4  ;keep  
-   deblend = 1 ;keep
+   deblend = 0 ; same as in astrophot_noAlig.pro
    deblost = 0 ;keep
    niter = 2 ;keep
    rel_thresh = 1 ;keep

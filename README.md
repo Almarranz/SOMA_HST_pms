@@ -45,7 +45,7 @@ To decide which group a field belongs to:
 Things to keep in mind:
 
 - In the high-emission fields, 0.95 can also remove real stars from the clean parts of the image. Compare the 0.95 list with the 0.9 one, and check that bright stars are not lost. The `c` column of the lists gives the correlation of each star.
-- Run the completeness test for each field with the `min_correlation` of that field, and with the same StarFinder settings as the photometry. `completeness_hst.pro` now uses `min_correlation = 0.9` and `deblend = 1`, while `astrophot_noAlig.pro` uses `deblend = 0`, so make them match first.
+- Run the completeness test for each field with the `min_correlation` of that field, and with the same StarFinder settings as the photometry. `completeness_hst.pro` has `min_correlation = 0.9`, so change it to 0.95 for the high-emission fields.
 - Star counts from 0.9 and 0.95 fields are not directly comparable without the completeness correction.
 - Give the rule, the cut and the value used for each field in the paper.
 
