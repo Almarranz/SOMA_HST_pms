@@ -30,17 +30,24 @@ First, we run *Starfinder* over the "drizzeled" images. (Drizzeled images have b
 
     > **Noise map (changed Dec 2026, commit `7bfc103`).** The noise map is the Poisson noise `sqrt(im*EXPTIME)/EXPTIME`, in e/s. Pixels with no data (NaN outside the footprint, set to 0) used to get noise = 0, and StarFinder then gives them a weight ~1e15 times larger than any real pixel, which spoils the fit of stars whose fit box touches them. They now get noise = 1e10, i.e. no weight. Star lists made before this change should be regenerated.
 
-### Defining "high emission"
+### Choosing `min_correlation` for each field
 
-`astrophot_noAlig.pro` already saves the StarFinder background as `..._bg160w.fits` in each `tmp` folder. For each field:
+We use one `min_correlation` value per field: **0.9** for fields with low diffuse emission and **0.95** for fields with high diffuse emission. Within a field, use the same value for both epochs and for H and J. Otherwise, matches are lost artificially.
 
-1. Take the F160W background map from the 0.9 run and ignore pixels outside the footprint.
-2. Measure the typical sky level and its scatter: `med = median(bg)` and `sig = 1.4826 × median(|bg − med|)`.
-3. Call a pixel "high emission" if `bg > med + k × sig`. Start with `k = 5`.
-4. Choose `k` from the data: plot the fraction of sources with `c` between 0.9 and 0.95 against the local background. Put the cut where that fraction starts to rise clearly, then check that the mask covers the nebula.
-5. Combine the masks of both epochs into one, and apply it by RA/Dec to both epochs and to H and J.
+To decide which group a field belongs to:
 
-If nebula fills most of a field, the median is too high. In that case, measure `med` and `sig` in a clean part of the image. Use the same rule for all seven fields and give it in the paper.
+1. Run `astrophot_noAlig.pro` with `min_correlation = 0.9` in F160W, for both epochs. It saves the StarFinder background as `..._bg160w.fits` in each `tmp` folder.
+2. In each background map, ignore pixels outside the footprint. In a clean part of the image, measure the typical sky level and its scatter: `med = median(bg)` and `sig = 1.4826 × median(|bg − med|)`.
+3. Measure the fraction of pixels in the footprint with `bg > med + 5 × sig`.
+4. If that fraction is above the cut in either epoch, the field is "high emission". **The cut is still to be chosen**, once all the fields have been measured. Use the same cut for all of them.
+5. Run the final photometry with the value of the field, for both epochs and for H and J.
+
+Things to keep in mind:
+
+- In the high-emission fields, 0.95 can also remove real stars from the clean parts of the image. Compare the 0.95 list with the 0.9 one, and check that bright stars are not lost. The `c` column of the lists gives the correlation of each star.
+- Run the completeness test for each field with the `min_correlation` of that field, and with the same StarFinder settings as the photometry. `completeness_hst.pro` now uses `min_correlation = 0.9` and `deblend = 1`, while `astrophot_noAlig.pro` uses `deblend = 0`, so make them match first.
+- Star counts from 0.9 and 0.95 fields are not directly comparable without the completeness correction.
+- Give the rule, the cut and the value used for each field in the paper.
 
 ### Alternative: Rainer's original scripts (`_ori` lists)
 
