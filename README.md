@@ -30,6 +30,23 @@ First, we run *Starfinder* over the "drizzeled" images. (Drizzeled images have b
 
     > **Noise map (changed Dec 2026, commit `7bfc103`).** The noise map is the Poisson noise `sqrt(im*EXPTIME)/EXPTIME`, in e/s. Pixels with no data (NaN outside the footprint, set to 0) used to get noise = 0, and StarFinder then gives them a weight ~1e15 times larger than any real pixel, which spoils the fit of stars whose fit box touches them. They now get noise = 1e10, i.e. no weight. Star lists made before this change should be regenerated.
 
+### Alternative: Rainer's original scripts (`_ori` lists)
+
+These make the PSF with ``PSFMAKER`` instead of ``PSF_EXTRACT``. Use them instead of steps 1 and 2, or as well as them: the products go to the same folders, with names ending in `_ori`.
+
+    idl -e "extractpsf_orig"
+    idl -e "astrophot_orig"
+
+- They take no arguments. Set `zones`, `filters` and `epochs` at the top of **both** scripts, and run `extractpsf_orig` first.
+- As in step 2, run them for F160W **and** for the band you match it with in step 3.
+- PSF: `sf/results/<zone>/f<band>/epoch<epoch>/tmp/psf_<band>ep<epoch>_ori.fits`
+- Star list: `sf/results/<zone>/f<band>/epoch<epoch>/hst_<zone>_epoch<epoch>_stars_f<band>_ori.txt`
+
+> **PSF and noise map (changed Dec 2026).** The PSF used to keep a constant background, which made the `_ori` magnitudes about 1 mag too bright (measured in F160W for G028.20-00.05). This is fixed in `psfmaker.pro` and `extractpsf_orig.pro`, and pixels with no data are now treated as in step 2. `_ori` lists made before this change should be regenerated. The old PSFs in the data folders are no longer used.
+
+
+
+
 ### Choosing `min_correlation` for each field
 
 We use one `min_correlation` value per field: **0.9** for fields with low diffuse emission and **0.95** for fields with high diffuse emission. Within a field, use the same value for both epochs and for H and J. Otherwise, matches are lost artificially.
@@ -49,19 +66,6 @@ Things to keep in mind:
 - Star counts from 0.9 and 0.95 fields are not directly comparable without the completeness correction.
 - Give the rule, the cut and the value used for each field in the paper.
 
-### Alternative: Rainer's original scripts (`_ori` lists)
-
-These make the PSF with ``PSFMAKER`` instead of ``PSF_EXTRACT``. Use them instead of steps 1 and 2, or as well as them: the products go to the same folders, with names ending in `_ori`.
-
-    idl -e "extractpsf_orig"
-    idl -e "astrophot_orig"
-
-- They take no arguments. Set `zones`, `filters` and `epochs` at the top of **both** scripts, and run `extractpsf_orig` first.
-- As in step 2, run them for F160W **and** for the band you match it with in step 3.
-- PSF: `sf/results/<zone>/f<band>/epoch<epoch>/tmp/psf_<band>ep<epoch>_ori.fits`
-- Star list: `sf/results/<zone>/f<band>/epoch<epoch>/hst_<zone>_epoch<epoch>_stars_f<band>_ori.txt`
-
-> **PSF and noise map (changed Dec 2026).** The PSF used to keep a constant background, which made the `_ori` magnitudes about 1 mag too bright (measured in F160W for G028.20-00.05). This is fixed in `psfmaker.pro` and `extractpsf_orig.pro`, and pixels with no data are now treated as in step 2. `_ori` lists made before this change should be regenerated. The old PSFs in the data folders are no longer used.
 
 
 ## Astrometry
