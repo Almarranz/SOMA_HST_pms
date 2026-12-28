@@ -261,6 +261,9 @@ psf = readfits(tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits') ; same PSF as 
 ;         LOGFILE = logfilename, /CUBIC
 
 
+    ; Uncomment the next line to estimate the background from zero in each grid, as in astrophot_noAlig.pro.
+    ; Without it, StarFinder starts from the background of the previous grid (from the second grid on)
+    ; background = !NULL
     starfinder, artim, psf, X_BAD=xbad, Y_BAD = ybad, $
           BACKGROUND = background, BACK_BOX = back_box, $
           sf_thresh, REL_THRESHOLD = rel_thresh, /PRE_SMOOTH, $
