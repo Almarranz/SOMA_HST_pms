@@ -232,7 +232,9 @@ psf = readfits(tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits') ; same PSF as 
    compbg = 1 ;keep
    ;back_box = maskrad ; En astrophot tengo 11 puesto aquí
    back_box = 20
-   min_correlation = 0.9 ; El original era 0.7
+   ; El original era 0.7
+   ; 0.90 for the fields with no diffuse emission (listed here), 0.95 for the fields with diffuse emission (all the others). Same as in astrophot_noAlig.pro
+   if total(zone eq ['G028.20-00.05', 'G032.03+00.05']) gt 0 then min_correlation = 0.90 else min_correlation = 0.95
    correl_mag = 4  ;keep  
    deblend = 0 ; same as in astrophot_noAlig.pro
    deblost = 0 ;keep

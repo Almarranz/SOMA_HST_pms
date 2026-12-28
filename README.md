@@ -51,9 +51,23 @@ These make the PSF with ``PSFMAKER`` instead of ``PSF_EXTRACT``. Use them instea
 
 We use one `min_correlation` value per field: **0.9** for fields with low diffuse emission and **0.95** for fields with high diffuse emission. Within a field, use the same value for both epochs and for H and J. Otherwise, matches are lost artificially.
 
-To decide which group a field belongs to:
+Current values (Dec 2026):
 
-1. Run `astrophot_noAlig.pro` with `min_correlation = 0.9` in F160W, for both epochs. It saves the StarFinder background as `..._bg160w.fits` in each `tmp` folder.
+| Field | Diffuse emission | `min_correlation` |
+|---|---|---|
+| AFGL5180 | Yes | 0.95 |
+| G028.20-00.05 | No | 0.90 |
+| G032.03+00.05 | No | 0.90 |
+| G35.2-0.74N | Yes | 0.95 |
+| G339.88-01.26 | Yes | 0.95 |
+| IRAS07299-1651 | Yes | 0.95 |
+| IRAS16562-3959 | Yes | 0.95 |
+
+`astrophot_noAlig.pro`, `astrophot_orig.pro` and `completeness_hst.pro` set the value from the name of the field. The 0.90 fields are listed in the `min_correlation` line of each script, and any other field gets 0.95. If a field changes group, change that line in the three scripts.
+
+To check the group of a field with a number:
+
+1. Run `astrophot_noAlig.pro` with `min_correlation = 0.9` (set by hand for this test) in F160W, for both epochs. It saves the StarFinder background as `..._bg160w.fits` in each `tmp` folder.
 2. In each background map, ignore pixels outside the footprint. In a clean part of the image, measure the typical sky level and its scatter: `med = median(bg)` and `sig = 1.4826 × median(|bg − med|)`.
 3. Measure the fraction of pixels in the footprint with `bg > med + 5 × sig`.
 4. If that fraction is above the cut in either epoch, the field is "high emission". **The cut is still to be chosen**, once all the fields have been measured. Use the same cut for all of them.
@@ -62,7 +76,7 @@ To decide which group a field belongs to:
 Things to keep in mind:
 
 - In the high-emission fields, 0.95 can also remove real stars from the clean parts of the image. Compare the 0.95 list with the 0.9 one, and check that bright stars are not lost. The `c` column of the lists gives the correlation of each star.
-- Run the completeness test for each field with the `min_correlation` of that field, and with the same StarFinder settings as the photometry. `completeness_hst.pro` has `min_correlation = 0.9`, so change it to 0.95 for the high-emission fields.
+- Run the completeness test for each field with the `min_correlation` of that field, and with the same StarFinder settings as the photometry. `completeness_hst.pro` has the settings of `astrophot_noAlig.pro`, not those of `astrophot_orig.pro`.
 - Star counts from 0.9 and 0.95 fields are not directly comparable without the completeness correction.
 - Give the rule, the cut and the value used for each field in the paper.
 
