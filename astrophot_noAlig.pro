@@ -103,7 +103,8 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; for small values (~0.7) you will pick up spurious sources in the
             ; regionwhere the diffuse emission is high
             ; With 0.9 you still pick up sources in the region of diffuse emission
-              min_correlation = 0.90
+            ; 0.90 for the fields with no diffuse emission (listed here), 0.95 for the fields with diffuse emission (all the others)
+              if total(zone eq ['G028.20-00.05', 'G032.03+00.05']) gt 0 then min_correlation = 0.90 else min_correlation = 0.95
             
             
             ; General settings for StarFinder
