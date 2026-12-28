@@ -63,7 +63,7 @@ Current values (Dec 2026):
 | IRAS07299-1651 | Yes | 0.95 |
 | IRAS16562-3959 | Yes | 0.95 |
 
-`astrophot_noAlig.pro`, `astrophot_orig.pro` and `completeness_hst.pro` set the value from the name of the field. The 0.90 fields are listed in the `min_correlation` line of each script, and any other field gets 0.95. If a field changes group, change that line in the three scripts.
+`astrophot_noAlig.pro`, `astrophot_orig.pro`, `completeness_hst.pro` and `completeness_hst_orig.pro` set the value from the name of the field. The 0.90 fields are listed in the `min_correlation` line of each script, and any other field gets 0.95. If a field changes group, change that line in the four scripts.
 
 To check the group of a field with a number:
 
@@ -76,7 +76,7 @@ To check the group of a field with a number:
 Things to keep in mind:
 
 - In the high-emission fields, 0.95 can also remove real stars from the clean parts of the image. Compare the 0.95 list with the 0.9 one, and check that bright stars are not lost. The `c` column of the lists gives the correlation of each star.
-- Run the completeness test for each field with the `min_correlation` of that field, and with the same StarFinder settings as the photometry. `completeness_hst.pro` has the settings of `astrophot_noAlig.pro`, not those of `astrophot_orig.pro`.
+- Run the completeness test for each field with the `min_correlation` of that field, and with the same StarFinder settings as the photometry. Use `completeness_hst.pro` for the lists of `astrophot_noAlig.pro`, and `completeness_hst_orig.pro` for the `_ori` lists of `astrophot_orig.pro`.
 - Star counts from 0.9 and 0.95 fields are not directly comparable without the completeness correction.
 - Give the rule, the cut and the value used for each field in the paper.
 
@@ -140,6 +140,15 @@ We run completeness test bases on Lucia´s scripts for JWST
 1. `completeness_hst.pro`
 Inyect and restore simulated stars of differente maginitude. 
 >There is a loop inside to run al the maginitude in a row, i thimk? or maybe I run it in parlle with `j-parallel` procedure? I can not remember now. HOWEVER, If I did not, it is easyllt parellizable
+
+    There are two versions. Use the one that matches the star lists:
+
+    | Script | Valid for | PSF (in `tmp/`) | `back_box` | `deblend` | Output folder |
+    |---|---|---|---|---|---|
+    | `completeness_hst.pro` | `astrophot_noAlig.pro` lists | `psf_gui_<band>ep<epoch>.fits` | 20 | 0 | `completeness/` |
+    | `completeness_hst_orig.pro` | `astrophot_orig.pro` lists (`_ori`) | `psf_<band>ep<epoch>_ori.fits` | 10 | 1 | `completeness_ori/` |
+
+    Set `zone`, `filter`, `epoch` and `thismag` at the top of the script. Both need the zero point file `ZP_<zone>_<band>_<epoch>.txt` in `tmp/`, which `hst_filter_matching.py` writes. The output files have the same names in both folders. To make the maps of the `_ori` version, change `completeness/` to `completeness_ori/` in `path`, in `completeness_maps.py`.
  
 2. `completenss_map.pro`
 Generates the plots based on the detected stars from previous scripts.
