@@ -1,9 +1,9 @@
-PRO COMPLETENESS_hst ;no necesito el zp, necesito f0 :)
+PRO COMPLETENESS_hst, thismag ;no necesito el zp, necesito f0 :)
 
 t0 = SYSTIME(/SECONDS)
 ;chip = namw
 ;f0 = vega fluxes
-thismag = 17;the mag. you want to calculate the completenes on
+; thismag = 16;the mag. you want to calculate the completenes on
 ; file_path = 'names.txt'
 ; 
 ; Read the values from the file
@@ -20,14 +20,16 @@ thismag = 17;the mag. you want to calculate the completenes on
 filters = ['160w']
 
 ; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-zones = [ 'G028.20-00.05']
 
 
 epoch = '1'
 filter = '160w'
-zone ='G028.20-00.05'
+zone = 'AFGL5180'
 
 
+; FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
+;    zone = zones[z]
+; endfor
 
 basedir = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability/' + zone + '/epoch' + epoch + '/'
 in_path = basedir                                ;basedir + 'cubeims/chip' + strn(chip) + '/'
@@ -35,10 +37,29 @@ out_path =  '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/' + zone +
 
 tmpdir = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/' + zone + '/F' + filter + '/epoch' + epoch + '/tmp/'
 comdir = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/' + zone + '/F' + filter + '/epoch' + epoch + '/completeness/'
+IF NOT FILE_TEST(comdir, /DIRECTORY) THEN FILE_MKDIR, comdir
 
 readcol, tmpdir + 'ZP_' + zone + '_' + filter + '_' + epoch + '.txt', zp, Format ='A'
 ZP = float(zp)
 print, ZP, zone + '_' + filter + '_' + epoch 
+
+; Read the sf_thresh and min_correlation used in the photometry of this zone, filter and epoch.
+; astrophot_noAlig.pro writes this file every time it saves a star list
+sf_file = tmpdir + 'sf_params_' + zone + '_' + filter + '_' + epoch + '.txt'
+if not FILE_TEST(sf_file) then $
+  MESSAGE, 'Run astrophot_noAlig.pro first for this zone, filter and epoch. Missing file: ' + sf_file
+sf_lines = strarr(FILE_LINES(sf_file))
+openr, insf, sf_file, /get_lun
+readf, insf, sf_lines
+free_lun, insf
+for l = 0, n_elements(sf_lines)-1 do begin
+  words = strsplit(sf_lines[l], ' ', /EXTRACT)
+  if words[0] eq 'sf_thresh' then sf_thresh = float(words[1:*])
+  if words[0] eq 'min_correlation' then min_correlation = float(words[1])
+endfor
+if (n_elements(sf_thresh) eq 0) or (n_elements(min_correlation) eq 0) then $
+  MESSAGE, 'sf_thresh or min_correlation not found in ' + sf_file
+print, 'Values from the photometry: sf_thresh =', sf_thresh, ', min_correlation =', min_correlation
 
 pattern = basedir + 'hst_*' + filter + '*'
 paths = FILE_SEARCH(pattern, /TEST_DIRECTORY)
@@ -221,8 +242,7 @@ psf = readfits(tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits') ; same PSF as 
    ; Use EXACT parameters as in astrophot.pro
    ; implement any necessary additoinal source selection criteria
    ; -------------------------------------------------------------
-   sf_thresh = [.5,.5]
- ;   sf_thresh = [1.,1.]
+   ; sf_thresh and min_correlation are read at the top, from the file written by astrophot_noAlig.pro
    back_box = 20
    deblend = 0
    deblost = 0
@@ -232,9 +252,6 @@ psf = readfits(tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits') ; same PSF as 
    compbg = 1 ;keep
    ;back_box = maskrad ; En astrophot tengo 11 puesto aquí
    back_box = 20
-   ; El original era 0.7
-   ; 0.90 for the fields with no diffuse emission (listed here), 0.95 for the fields with diffuse emission (all the others). Same as in astrophot_noAlig.pro
-   if total(zone eq ['G028.20-00.05', 'G032.03+00.05']) gt 0 then min_correlation = 0.90 else min_correlation = 0.95
    correl_mag = 4  ;keep  
    deblend = 0 ; same as in astrophot_noAlig.pro
    deblost = 0 ;keep
@@ -263,7 +280,7 @@ psf = readfits(tmpdir + 'psf_gui_' + filter + 'ep'+epoch+'.fits') ; same PSF as 
 
     ; Uncomment the next line to estimate the background from zero in each grid, as in astrophot_noAlig.pro.
     ; Without it, StarFinder starts from the background of the previous grid (from the second grid on)
-    ; background = !NULL
+    background = !NULL
     starfinder, artim, psf, X_BAD=xbad, Y_BAD = ybad, $
           BACKGROUND = background, BACK_BOX = back_box, $
           sf_thresh, REL_THRESHOLD = rel_thresh, /PRE_SMOOTH, $

@@ -90,7 +90,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; This means that our simple noise map overestiamtes the actual uncertainties
             ; ------------------------------------------------
             
-              sf_thresh = [5.,5.]
+              sf_thresh = [6.,6.]
 ;               sf_thresh = [1.,1.]
               back_box = 20
               deblend = 0
@@ -104,7 +104,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; regionwhere the diffuse emission is high
             ; With 0.9 you still pick up sources in the region of diffuse emission
             ; 0.90 for the fields with no diffuse emission (listed here), 0.95 for the fields with diffuse emission (all the others)
-             if total(zone eq ['G028.20-00.05', 'G032.03+00.05']) gt 0 then min_correlation = 0.90 else min_correlation = 0.95
+             if total(zone eq ['G028.20-00.05', 'G032.03+00.05']) gt 0 then min_correlation = 0.90 else min_correlation = 0.94
             
             
             ; General settings for StarFinder
@@ -157,6 +157,12 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
                printf, outp, format='(7f13.3)', x[s], y[s], f[s], sx[s], sy[s], sf[s], c[s]
               endfor
               free_lun, outp
+
+              ; save the sf_thresh and min_correlation used for this list. completeness_hst.pro reads them from here
+              openw, outs, tmpdir + 'sf_params_' + zone + '_' + filter + '_' + epoch + '.txt', /get_lun
+              printf, outs, 'sf_thresh ' + strjoin(strtrim(string(sf_thresh, format='(f12.5)'),2), ' ')
+              printf, outs, 'min_correlation ' + strtrim(string(min_correlation, format='(f12.5)'),2)
+              free_lun, outs
 
               ; save a ds9 region file with the detected sources (green circles, radius in pixels)
               ; StarFinder positions start at 0 and ds9 image coordinates start at 1, hence the +1
