@@ -22,7 +22,7 @@ filters = ['160w', '110w']
 
 ; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
 ; zones = [ 'IRAS16562-3959']
-zones = [ 'G35.2-0.74N']
+zones = [ 'AFGL5180']
 
 
 FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
@@ -85,74 +85,47 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
 
           
           back_box = 21
-          maskrad = 40
-          psf_size = maskrad*2 + 1
-          background = estimate_background(im, back_box)
+          background = estimate_background(im,back_box)
           resid = im - background
-
-          ; Robust noise, only from pixels with data
-          valid = where(im ne 0)
-          sigma = 1.4826 * median(abs(resid[valid] - median(resid[valid])))
-          threshold = 5.0*sigma
-
-          ; No MINIF: with MINIF = 2 the positions are rounded to even pixels
-          ; and companions closer than ~4 pixels are not seen
-          search_objects, im, LOW_SURFACE = background, threshold, PRE_SMOOTH = 1, n, x, y, f
-          good = where(f gt 0, n)
-          x_all = x[good]
-          y_all = y[good]
-          f_all = f[good]    ; sorted by SEARCH_OBJECTS, brightest first
-          mag_all = 25 - 2.5 * alog10(f_all)
-          print, 'Detected sources: ', n
-
-          ; 1) isolated stars
+          sigma = stddev(resid)
+          threshold = 3.0*sigma
+          background = estimate_background(im,back_box)
+          search_objects, im, LOW_SURFACE = background, threshold, $
+                          PRE_SMOOTH = 1, MINIF = 2, $ ;THIS WAS CHANGED PRE_SMOOTH AND MINIF. DEFAULTS WERE 1 AND 2.
+                          n, x, y, f
+          good = where(f gt 0,n)
+          x_psf = x[good]
+          y_psf = y[good]
+          f_psf = f[good]
+;           ZP = 25
+          ZP = 25
+          mag = ZP - 2.5 * alog10(f_psf)
+          ord = sort(mag)
+          mag = mag[ord]
+          x_psf = x_psf[ord]
+          y_psf = y_psf[ord]
+          f_psf = f_psf[ord]
+          mag_psf = mag[ord]
+          
+          print,N_ELEMENTS(x_psf)
           delta_mag = 5
           delta_r = 10
-          ISOLATED_STARS, x_all, y_all, mag_all, x_all, y_all, mag_all, delta_mag, delta_r, ind_iso
-          x_psf = x_all[ind_iso]
-          y_psf = y_all[ind_iso]
-          f_psf = f_all[ind_iso]
-
-          ; 2) at least 90% of the PSF box must have data
-          support = float(im ne 0)
-          sub_arrays, support, x_psf, y_psf, psf_size, fov, inside
-          keep = where(total(total(fov*inside, 1), 1) ge 0.9*psf_size^2, n_keep)
-          if n_keep lt 5 then MESSAGE, 'Fewer than 5 PSF stars away from the edges.'
-          x_psf = x_psf[keep]
-          y_psf = y_psf[keep]
-          f_psf = f_psf[keep]
-
-          ; 3) remove sources wider or narrower than the brightest stars (knots, blends, bad pixels)
-          fw = fltarr(n_keep)
-          for s = 0, n_keep-1 do fw[s] = peak_fwhm(resid, X = x_psf[s], Y = y_psf[s], MAG = 3, /CUBIC)
-          fw_ref = median(fw[0:(20 < n_keep)-1])
-          keep = where(abs(fw/fw_ref - 1) lt 0.2, n_keep)
-          if n_keep lt 5 then MESSAGE, 'Fewer than 5 PSF stars with a consistent FWHM.'
-
-          ; 4) brightest ones
-          n_psf = 20 < n_keep
-          x_psf = x_psf[keep[0:n_psf-1]]
-          y_psf = y_psf[keep[0:n_psf-1]]
-          f_psf = f_psf[keep[0:n_psf-1]]
-
-          ; 5) other sources inside the PSF radius, for PSF_EXTRACT to subtract
-          near = bytarr(n)
-          is_psf = bytarr(n)
-          for s = 0, n_psf-1 do begin
-            d = sqrt((x_all - x_psf[s])^2 + (y_all - y_psf[s])^2)
-            near = near or (d le maskrad)
-            is_psf = is_psf or (d le 3)
-          endfor
-          sec = where(near and (is_psf eq 0), n_sec)
-          x_secondary = !NULL
-          y_secondary = !NULL
-          if n_sec gt 0 then x_secondary = x_all[sec]
-          if n_sec gt 0 then y_secondary = y_all[sec]
-
+          ISOLATED_STARS, x_psf, y_psf, mag_psf, x_psf, y_psf, mag_psf, delta_mag, delta_r, ind_iso
+           
+          x_psf = x_psf[ind_iso]
+          y_psf = y_psf[ind_iso]
+          f_psf = f_psf[ind_iso]
+         
           sz = size(im)
           n1 = sz[1]
           n2 = sz[2]
           psf_fa = psf_gaussian(NPIXEL=41,FWHM=3,/NORMALIZE,/DOUBLE)
+        ;   refim = image_model(x,y,f,n1,n2,psf_fa)
+        ;   writefits, tmpdir + 'psfstars_iso.fits', refim
+          
+        ;    x_psf = x_psf[0:30]
+        ;    y_psf = y_psf[0:30]
+        ;    f_psf = f_psf[0:30]
           
           print, N_ELEMENTS(x_psf)
           
@@ -163,9 +136,15 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
           
           
           ; GUI values reported in the terminal output.
+          maskrad = 40
+          psf_size = maskrad*2 + 1
           n_fwhm_back = 9.0
           n_fwhm_fit = 2.0
         
+          ; No secondary sources were clicked in this GUI extraction.
+          ; !NULL is the GUI-compatible representation of an empty selection.
+          x_secondary = !NULL
+          y_secondary = !NULL
           psf = !NULL
           psf_fwhm = !NULL
           background = !NULL

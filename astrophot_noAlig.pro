@@ -90,7 +90,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; This means that our simple noise map overestiamtes the actual uncertainties
             ; ------------------------------------------------
             
-              sf_thresh = [10.,10.]
+              sf_thresh = [5.,5.]
 ;               sf_thresh = [1.,1.]
               back_box = 20
               deblend = 0
