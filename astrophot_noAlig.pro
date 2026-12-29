@@ -16,7 +16,7 @@ filters = ['160w','110w']
 
 ; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
 ; zones = ['IRAS16562-3959']
-zones = [ 'G35.2-0.74N']
+zones = [ 'AFGL5180']
 
 
 FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
@@ -90,7 +90,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; This means that our simple noise map overestiamtes the actual uncertainties
             ; ------------------------------------------------
             
-              sf_thresh = [.5,.5]
+              sf_thresh = [10.,10.]
 ;               sf_thresh = [1.,1.]
               back_box = 20
               deblend = 0
@@ -104,7 +104,7 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
             ; regionwhere the diffuse emission is high
             ; With 0.9 you still pick up sources in the region of diffuse emission
             ; 0.90 for the fields with no diffuse emission (listed here), 0.95 for the fields with diffuse emission (all the others)
-              if total(zone eq ['G028.20-00.05', 'G032.03+00.05']) gt 0 then min_correlation = 0.90 else min_correlation = 0.95
+             if total(zone eq ['G028.20-00.05', 'G032.03+00.05']) gt 0 then min_correlation = 0.90 else min_correlation = 0.95
             
             
             ; General settings for StarFinder
@@ -157,6 +157,18 @@ FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN
                printf, outp, format='(7f13.3)', x[s], y[s], f[s], sx[s], sy[s], sf[s], c[s]
               endfor
               free_lun, outp
+
+              ; save a ds9 region file with the detected sources (green circles, radius in pixels)
+              ; StarFinder positions start at 0 and ds9 image coordinates start at 1, hence the +1
+              reg_radius = 3
+              openw, outr, tmpdir + 'hst_' + zone + '_epoch' + epoch + '_stars_f'+filter+'.reg', /get_lun
+              printf, outr, '# Region file format: DS9 version 4.1'
+              printf, outr, 'global color=green width=1'
+              printf, outr, 'image'
+              for s = 0L, nstars-1 do begin
+               printf, outr, format='("circle(",f0.3,",",f0.3,",",i0,")")', x[s]+1, y[s]+1, reg_radius
+              endfor
+              free_lun, outr
             
             ; make map of point sources with Gaussian PSFs (helpful for extremely
             ; crowded fields)

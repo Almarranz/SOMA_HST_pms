@@ -36,7 +36,7 @@ filters = ['160w','110w']
 
 ; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
 ; zones = ['IRAS16562-3959']
-zones = [ 'G35.2-0.74N']
+zones = [ 'AFGL5180']
 
 ; filters = ['160w']
 ; filters = ['110w']
@@ -50,7 +50,7 @@ zones = [ 'G35.2-0.74N']
 ; This means that our simple noise map overestiamtes the actual uncertainties
 ; ------------------------------------------------
 
-sf_thresh = [.5,.5]
+sf_thresh = [5.,5.]
 back_box = 10
 deblend = 1
 deblost = 0
@@ -204,6 +204,18 @@ FOR flt = 0, N_ELEMENTS(filters)-1 DO BEGIN
         printf, outp, format='(6f13.3)', x[s], y[s], f[s], sx[s], sy[s], sf[s]
        endfor
        free_lun, outp
+
+       ; save a ds9 region file with the detected sources (red circles, radius in pixels)
+       ; StarFinder positions start at 0 and ds9 image coordinates start at 1, hence the +1
+       reg_radius = 4
+       openw, outr, tmpdir + basenam + '_stars_f'+filter+'_ori.reg', /get_lun
+       printf, outr, '# Region file format: DS9 version 4.1'
+       printf, outr, 'global color=cyan width=2'
+       printf, outr, 'image'
+       for s = 0L, nstars-1 do begin
+        printf, outr, format='("circle(",f0.3,",",f0.3,",",i0,")")', x[s]+1, y[s]+1, reg_radius
+       endfor
+       free_lun, outr
 
 ; make map of point sources with the extracted PSF
 ; (previously a Gaussian model was used; the map is now
