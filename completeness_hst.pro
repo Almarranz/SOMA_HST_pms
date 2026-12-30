@@ -1,4 +1,4 @@
-PRO COMPLETENESS_hst, thismag ;no necesito el zp, necesito f0 :)
+PRO COMPLETENESS_hst, thismag, zone, filter ;no necesito el zp, necesito f0 :)
 
 t0 = SYSTIME(/SECONDS)
 ;chip = namw
@@ -17,14 +17,16 @@ t0 = SYSTIME(/SECONDS)
 ; filters = ['160w', '110w']
 ; filters = ['128n', '164n']
 ; filters = ['128n']
-filters = ['160w']
+; filters = ['160w']
 
 ; zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
 
 
 epoch = '1'
-filter = '160w'
-zone = 'AFGL5180'
+; zone and filter are arguments, e.g.: completeness_hst, 17, 'AFGL5180', '110w'
+; These values are used only if they are not given
+if n_elements(filter) eq 0 then filter = '110w'
+if n_elements(zone) eq 0 then zone = 'AFGL5180'
 
 
 ; FOR z = 0, N_ELEMENTS(zones)-1 DO BEGIN

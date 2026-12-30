@@ -60,9 +60,9 @@ folder = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability
 # zone = 'G032.03+00.05'
 # zone = 'G028.20-00.05'
 # zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G35.2-0.74N', 'G339.88-01.26','IRAS07299-1651', 'IRAS16562-3959']
-zones = [  'G35.2-0.74N']
+# zones = [  'G35.2-0.74N']
 # zones = [ 'G339.88-01.26']
-# zones = [ 'AFGL5180']
+zones = [ 'AFGL5180']
 # zones = [ 'IRAS07299-1651']
 
 

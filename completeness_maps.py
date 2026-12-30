@@ -37,13 +37,14 @@ pixscale = 0.05
 radius = 50
 
 # path = f'F212N/{chip}_p{pointing}/Completeness/'
-band = '160W'
-zone = 'G028.20-00.05'
+# band = '160W'
+band = '110W'
+zone = 'AFGL5180'
 epoch = 1
 path = f'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/sf/results/{zone}/F{band}/epoch{epoch}/completeness/'
 
-mag_min = 12   #minimum magnitude for which completeness is tested
-mag_max = 22   #maximum magnitude for which completeness is tested
+mag_min = 13   #minimum magnitude for which completeness is tested
+mag_max = 24   #maximum magnitude for which completeness is tested
 mag_step = 1 #magnitude step for which completeness is tested
 mags = np.arange(mag_min,mag_max+mag_step,mag_step)
 print(mags)
@@ -163,13 +164,21 @@ ax.set_xlabel(f'[F{band}]')
 ax.set_ylabel('Completeness [%]')
 ax.set_ylim(1, 110)
 ax.set_yticks(np.arange(20, 110, 20))
-ax.set_xticks(np.arange(12, 23, 1))
+ax.set_xticks(np.arange(mag_min-1, mag_max+1, 1))
 ax.legend()
 ax.axhline(80, color ='r', ls = 'dashed', lw = 1)
 meta = {'Script':'/Users/amartinez/Desktop/Projects/SOMA_HST_pm/scripts/completeness_maps.py'}
 plt.savefig(f'/Users/amartinez/Desktop/PhD/My_papers/SOMA/images/completenes_zone{zone}_band{band}_ep{epoch}.png',bbox_inches = 'tight', dpi = 300, transparent = True, metadata = meta)
 
 ax.grid(ls='-.')
+
+outfile = f'{path}completeness_{zone}_F{band}_epoch{epoch}.txt'
+np.savetxt(outfile,
+           np.column_stack([mags, completeness_mean*100, err_lo*100, err_hi*100]),
+           fmt=['%.1f', '%.3f', '%.3f', '%.3f'],
+           header='mag completeness_pct err_lo_pct err_hi_pct')
+print(f'Saved {outfile}')
+
 # ... savefig as before
 
 # fig, ax = plt.subplots(1,1)

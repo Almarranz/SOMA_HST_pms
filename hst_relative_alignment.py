@@ -61,12 +61,12 @@ folder = '/Users/amartinez/Desktop/Projects/SOMA_HST_pm/SOMA_HST_pms_variability
 # results = ''
 # zone = 'G032.03+00.05'
 # zone = 'G028.20-00.05'
-# zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G339.88-01.26', 'G35.2-0.74N','IRAS07299-1651', 'IRAS16562-3959']
+zones = [ 'AFGL5180','G028.20-00.05', 'G032.03+00.05', 'G339.88-01.26', 'G35.2-0.74N','IRAS07299-1651', 'IRAS16562-3959']
 
 # =============================================================================
 # Carmen cadicates, only the first one she consider serius
 # =============================================================================
-zones = [  'G35.2-0.74N']
+# zones = [  'G35.2-0.74N']
 # zones = [ 'G339.88-01.26']
 # zones = [ 'AFGL5180']
 # zones = [ 'IRAS07299-1651']
@@ -76,7 +76,7 @@ band_ls = ['160w']
 # =============================================================================
 # Matching Lists
 # =============================================================================
-matching_lists = 1#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
+matching_lists = 0#!!! If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_lists = 0#!!! 1If you want to use matched lists with two different magnitudes make it 1 (see hst_filter_matching.py)
 # matching_band = 'Paβ'
 matching_band = 'J'#!!!
@@ -360,16 +360,25 @@ for msi, zone in enumerate(zones):
 # %%
             
 
-            fig, (ax, ax2) = plt.subplots(1,2, figsize = (10,5))
+            fig, (ax, ax2) = plt.subplots(1, 2, figsize=(12, 6))
             ax2.set_title(f'Epoch{epoch} ZP = {ZP: .3f}')
             ax.set_title(f'{zone} {b_name}, {red_techn}')
-            h = ax.hexbin(cat[f'{b_name}'], cat['sxy'], norm = LogNorm(), label = '#stars = %.0f'%(len(cat[f'{b_name}'])))
-            cbar = plt.colorbar(h, ax=ax)
-            ax.set_ylabel('$\sqrt{\sigma{x}^2 + \sigma{y}^2}$ [arcsec]', fontsize = 12)
-            ax.set_xlabel(f'[{b_name}]', fontsize = 12)
-            # ax.axhline(e_pos_cat, ls = 'dashed', color = 'red')
-            ax.legend(loc = 1)
             
+            mags = np.asarray(cat[f'{b_name}'], dtype=float)
+            h = ax.hexbin(mags, cat['sxy'], norm=LogNorm(),
+                          label='#stars = %.0f' % len(mags))
+            cbar = plt.colorbar(h, ax=ax)
+            
+            ax.set_ylabel(r'$\sqrt{\sigma_x^2 + \sigma_y^2}$ [arcsec]', fontsize=12)
+            ax.set_xlabel(f'[{b_name}]', fontsize=12)
+            
+            ax.set_xticks(np.arange(np.floor(np.nanmin(mags)),
+                                    np.ceil(np.nanmax(mags)) + 1, 1))
+            ax.grid()
+            ax.legend(loc=1)
+# %%
+            #
+
 #             stop(377)
 # # %%
             

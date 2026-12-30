@@ -140,12 +140,14 @@ We run completeness test bases on Lucia´s scripts for JWST
 1. `completeness_hst.pro`
 Inyect and restore simulated stars of differente maginitude. 
 
-    The magnitude (`thismag`) is the argument of the script, so each run does one magnitude. To run magnitudes 13 to 24, five at a time:
+    The magnitude (`thismag`), the zone and the filter are the arguments of the script, so each run does one magnitude of one zone and filter. The epoch is fixed in the script (`epoch = '1'`). To run magnitudes 13 to 24 for a list of zones and filters, five at a time:
 
     ```bash
     IDLBIN=/Applications/exelis/idl84/bin/idl
-    parallel -j 5 --bar "IDL_CPU_TPOOL_NTHREADS=1 $IDLBIN -e \"completeness_hst, {}\"" ::: {13..24}
+    parallel -j 5 --bar "IDL_CPU_TPOOL_NTHREADS=1 $IDLBIN -e \"completeness_hst, {3}, '{1}', '{2}'\"" ::: AFGL5180 G028.20-00.05 G032.03+00.05 G35.2-0.74N G339.88-01.26 IRAS07299-1651 IRAS16562-3959 ::: 160w 110w ::: {13..24}
     ```
+
+    The lists after each `:::` are the zones, the filters and the magnitudes. All the magnitudes of one zone and filter are started before the next filter, and then the next zone. Add `--dry-run` after `parallel` to print the commands without running them.
 
     `sf_thresh` and `min_correlation` are not set in `completeness_hst.pro`. It reads them from `sf_params_<zone>_<filter>_<epoch>.txt` in `tmp/`, which `astrophot_noAlig.pro` writes with each star list. Run `astrophot_noAlig.pro` first for that zone, filter and epoch.
 
@@ -156,7 +158,7 @@ Inyect and restore simulated stars of differente maginitude.
     | `completeness_hst.pro` | `astrophot_noAlig.pro` lists | `psf_gui_<band>ep<epoch>.fits` | 20 | 0 | `completeness/` |
     | `completeness_hst_orig.pro` | `astrophot_orig.pro` lists (`_ori`) | `psf_<band>ep<epoch>_ori.fits` | 10 | 1 | `completeness_ori/` |
 
-    Set `zone`, `filter` and `epoch` at the top of the script. In `completeness_hst_orig.pro`, set `thismag` there too. Both need the zero point file `ZP_<zone>_<band>_<epoch>.txt` in `tmp/`, which `hst_filter_matching.py` writes. The output files have the same names in both folders. To make the maps of the `_ori` version, change `completeness/` to `completeness_ori/` in `path`, in `completeness_maps.py`.
+    In `completeness_hst_orig.pro`, set `zone`, `filter`, `epoch` and `thismag` at the top of the script. Both need the zero point file `ZP_<zone>_<band>_<epoch>.txt` in `tmp/`, which `hst_filter_matching.py` writes. The output files have the same names in both folders. To make the maps of the `_ori` version, change `completeness/` to `completeness_ori/` in `path`, in `completeness_maps.py`.
  
 2. `completenss_map.pro`
 Generates the plots based on the detected stars from previous scripts.
